@@ -1,0 +1,20 @@
+{
+  "name": "aiia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AIIA: 하루 한 번 자동으로 갱신되는 개인 학습용 AI 뉴스·트렌드·기초 공부 앱",
+  "type": "module",
+  "scripts": {
+    "update": "node --env-file-if-exists=.env updater/run.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "fast-xml-parser": "^5.12.1",
+    "openai": "^7.82.1"
+  }
+}
