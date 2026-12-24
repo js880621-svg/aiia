@@ -218,3 +218,14 @@ test('preflight: 확인 기능이 없는 AI는 그대로 둔다', async () => {
   assert.equal(llm.available(), true);
   assert.deepEqual(llm.warnings, []);
 });
+
+test('run: 경고에서 계정을 가리키는 번호(조직·프로젝트 ID)도 가린다', async () => {
+  const llm = createLlm({
+    openai: provider('openai', fail('429 Rate limit reached for gpt-test in organization org-AbCdEf123456 (project proj_Zz91xY77aa) on tokens per min')),
+  });
+  assert.equal(await llm.run(['openai'], task()), null);
+  const text = llm.warnings.join(' ');
+  assert.ok(!text.includes('org-AbCdEf123456'), text);
+  assert.ok(!text.includes('proj_Zz91xY77aa'), text);
+  assert.match(text, /Rate limit reached/);
+});

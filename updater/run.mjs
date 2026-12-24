@@ -11,9 +11,10 @@
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAPTERS } from '../app/js/curriculum.js';
-import { LINEUP } from '../app/js/lineup.js';
+import { CHAPTERS } from '../app/src/curriculum.js';
+import { LINEUP } from '../app/src/lineup.js';
 import { FEEDS } from './config.mjs';
+import { cleanSecrets } from './env.mjs';
 import { GLOSSARY } from './glossary.mjs';
 import { createFetchers } from './http.mjs';
 import { createLlm } from './llm.mjs';
@@ -41,10 +42,8 @@ async function writeJson(file, value) {
 }
 
 function createProviders(env) {
-  // GitHub Actions에서 등록하지 않은 secret은 빈 문자열로 들어온다. 빈 값은 "없음"으로 다룬다.
-  for (const name of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GITHUB_TOKEN']) {
-    if (env[name] === '') delete env[name];
-  }
+  // 빈 값(등록하지 않은 secret)은 "없음"으로 다루고, 붙여 넣다 섞인 공백·줄바꿈은 떼어 낸다.
+  cleanSecrets(env, ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'GITHUB_TOKEN']);
   const providers = {
     anthropic: createAnthropicProvider({ model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL }),
   };

@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'scripts/**'
       - '.github/workflows/daily.yml'
 
 permissions:
@@ -19,14 +20,23 @@ permissions:
   id-token: write # 배포 출처 확인
 
 concurrency:
-  group: aiia-daily
+  # 같은 가지의 실행은 한 번에 하나씩 차례로 한다(데이터 커밋과 배포가 엇갈리지 않게).
+  # 다른 가지에서 해 보는 시험 실행은 main의 실행을 기다리게 하지 않는다.
+  group: aiia-${{ github.ref }}
   cancel-in-progress: false
+  # 기다리는 실행을 여럿 둘 수 있게 한다. 기본값(single)은 기다리는 실행을 하나만 두어서, 차례를 기다리던
+  # 예약 실행이 뒤에 온 push 실행(수집을 하지 않는다)으로 바뀌면 그날 판이 만들어지지 않는다.
+  queue: max
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 실행이 예약된 순간의 커밋이 아니라 지금의 가지 끝을 받는다. 차례를 기다리는 동안
+          # 앞선 실행이 새 데이터를 커밋했을 수 있고, 그것을 빼고 배포하면 앱이 어제 판으로 돌아간다.
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v7
         with:
@@ -49,27 +59,70 @@ jobs:
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
           GITHUB_TOKEN: ${{ github.token }}
 
+      # 여기서부터는 main에서만 한다. 다른 가지에서 직접 실행하면 위의 수집·AI 정리까지만 해 보는
+      # 시험 실행이 된다: 결과는 실행 기록에서 보고, 저장소와 공개된 앱은 그대로 둔다.
       - name: 새 데이터 커밋
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/data
           if git diff --cached --quiet; then
             echo "바뀐 데이터가 없습니다."
-          else
-            git commit -m "data: $(TZ=Asia/Seoul date +%Y-%m-%d) 판"
-            git push
+            exit 0
           fi
+          message="data: $(TZ=Asia/Seoul date +%Y-%m-%d) 판"
+          git commit -m "$message"
+          # 수집하는 몇 분 사이에 누가 main에 올렸으면 그냥 올리기는 거절된다.
+          # 그럴 때는 main의 새 끝으로 옮겨 가서 오늘 만든 두 파일(latest.json, concepts.json)을 통째로 다시 얹는다.
+          # 두 커밋을 줄 단위로 합치지 않으므로 서로 다른 두 판이 한 파일 안에서 섞이지 않는다(데이터는 오늘 만든 것이 이긴다).
+          # 그 사이에 들어온 코드는 이 실행이 시험해 본 적이 없으므로, 테스트를 다시 통과해야 올리고 배포한다.
+          saved="${RUNNER_TEMP:-/tmp}/aiia-data"
+          rm -rf "$saved"
+          mkdir -p "$saved"
+          cp app/data/latest.json app/data/concepts.json "$saved/"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "올리기가 거절되었습니다. main의 새 커밋 위에 오늘 데이터를 다시 얹습니다 (${attempt}/3)."
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            cp "$saved/latest.json" "$saved/concepts.json" app/data/
+            npm ci
+            npm test
+            git add app/data
+            if git diff --cached --quiet; then
+              echo "main에 이미 같은 데이터가 있습니다."
+              exit 0
+            fi
+            git commit -m "$message"
+          done
+          echo "::error::새 데이터를 main에 올리지 못했습니다."
+          exit 1
+
+      - name: 시험 실행 안내
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "main이 아닌 가지에서 실행했습니다. 수집과 AI 정리만 해 보았고, 커밋과 배포는 하지 않았습니다." >> "$GITHUB_STEP_SUMMARY"
+
+      # 서비스 워커에 이 배포의 앱 파일 목록과 내용 지문을 적는다(scripts/shell.mjs의 설명 참고).
+      # 데이터 커밋 뒤에 하므로, 도장이 찍힌 sw.js는 저장소에 들어가지 않고 배포 묶음에만 들어간다.
+      - name: 서비스 워커에 도장 찍기
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/stamp.mjs
 
       - uses: actions/configure-pages@v6
+        if: github.ref == 'refs/heads/main'
 
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: app
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

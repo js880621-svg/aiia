@@ -138,12 +138,13 @@ export function checkEdition(data) {
 // ---------------------------------------------------------------- 화면 주소
 
 const TABS = ['kr', 'world', 'trends', 'study', 'search', 'about'];
+const MAX_QUERY = 60; // 검색창의 maxlength와 같다. 주소로는 더 긴 검색어가 들어올 수 있어 여기서도 자른다
 
 function readQuery(queryString) {
   const match = /(?:^|&)q=([^&]*)/.exec(queryString);
   if (!match) return '';
   try {
-    return decodeURIComponent(match[1].replace(/\+/g, ' ')).trim();
+    return decodeURIComponent(match[1].replace(/\+/g, ' ')).trim().slice(0, MAX_QUERY);
   } catch {
     return ''; // 깨진 주소
   }
@@ -170,12 +171,59 @@ export function parseRoute(hash) {
   return route;
 }
 
+/** 오늘 판(받아 온 데이터)을 보여 주는 화면인가. 기초 과정 목록과 각 장은 앱에 들어 있는 고정 내용만 보여 준다. */
+export function showsEdition(route) {
+  return !(route.chapter || (route.tab === 'study' && route.sub === 'course'));
+}
+
+/**
+ * 지금 그릴 화면의 이름. loading은 판을 받는 중인가, hasEdition은 보여 줄 판이 있는가.
+ * 소개·검색·학습(오늘의 학습, 기초 과정, 각 장)·라인업은 앱에 들어 있는 내용이 있으므로 판이 없어도 그린다.
+ * 뉴스와 "요즘 뜨는 것"은 판이 있어야 한다: 받는 중이면 'loading', 받지 못했으면 'error'
+ * (트렌드 탭은 라인업으로 가는 길을 남겨 두는 'trends-error').
+ */
+export function screenFor(route, { loading, hasEdition }) {
+  if (route.tab === 'about' || route.tab === 'search') return route.tab;
+  if (route.chapter) return 'chapter';
+  if (route.tab === 'study') return 'study';
+  if (route.tab === 'trends' && route.sub === 'lineup') return 'lineup';
+  if (!hasEdition) {
+    if (loading) return 'loading';
+    return route.tab === 'trends' ? 'trends-error' : 'error';
+  }
+  return route.tab === 'trends' ? 'trends' : 'news';
+}
+
+/**
+ * 번역되지 않은 글(저장소의 원래 설명 등)이 어느 언어인지 글자로 어림잡는다.
+ * 화면 낭독기가 맞는 발음으로 읽게 lang 속성에 쓴다. 한국어면 페이지 기본값이므로 null.
+ */
+export function guessLang(text) {
+  const value = String(text ?? '');
+  if (/[가-힣]/.test(value)) return null;
+  if (/[\u3040-\u30ff]/.test(value)) return 'ja'; // 가나가 섞여 있으면 일본어
+  if (/[\u4e00-\u9fff]/.test(value)) return 'zh';
+  return 'en';
+}
+
 /** 검색어를 검색 화면 주소로 바꾼다. */
 export function searchHash(query) {
   return `#/search?q=${encodeURIComponent(String(query ?? '').trim())}`;
 }
 
-// ---------------------------------------------------------------- 하루 묶음, 라인업
+// ---------------------------------------------------------------- 하루 묶음, 라인업, 개념
+
+/**
+ * 오늘의 개념(받아 온 판 latest에 들어 있다)과 지난 개념 목록(concepts)을 날짜가 겹치지 않게 모은다. 새것부터.
+ * 판이 없으면 목록만 돌려준다. 목록이 깨져 있으면(목록이 아님, 빈 칸) 쓸 수 있는 것만 쓴다.
+ */
+export function allConcepts(latest, concepts) {
+  const list = Array.isArray(concepts) ? concepts.filter((concept) => concept !== null && typeof concept === 'object') : [];
+  const today = latest?.concept ?? null;
+  if (!today) return list;
+  const date = today.date ?? latest.date;
+  return [today, ...list.filter((concept) => concept.date !== date)];
+}
 
 function dayNumber(dateStr) {
   const [year, month, day] = String(dateStr).split('-').map(Number);
@@ -214,7 +262,8 @@ export function lineupByYear(lineup, stars) {
 const GROUPS = [
   ['term', '기초 용어'],
   ['fact', '기초 상식'],
-  ['chapter', '학습 과정'],
+  ['concept', '오늘의 개념 · 지난 개념'],
+  ['chapter', '기초 과정'],
   ['kr', '오늘의 국내 뉴스'],
   ['world', '오늘의 해외 뉴스'],
   ['trend', '요즘 뜨는 저장소'],
@@ -224,48 +273,61 @@ const PER_GROUP = 6;
 
 // 대소문자·띄어쓰기·문장부호를 무시하고 비교한다
 const fold = (text) => String(text ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-const keysOf = (...values) => values.flat().map(fold).filter(Boolean);
 
-/** 검색할 수 있게 앱 안의 내용을 한 줄씩 정리한다. */
-export function buildSearchIndex({ sets = [], chapters = [], lineup = [], latest = null }) {
+// 영문·숫자 검색어는 낱말의 첫머리에서만 찾아야 한다. 띄어쓰기를 다 없앤 글에서 그냥 찾으면
+// "LG"가 "federal government"(…l g…)에 걸린다. 그래서 영문·숫자 낱말이 시작하는 자리마다 표시를 넣은 글을 따로 둔다:
+//   "federal government" → "⟂federal⟂government",  "챗GPT로" → "챗⟂gpt로"   (⟂는 아래의 START)
+const START = '\u0001';
+const mark = (text) =>
+  String(text ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[a-z0-9]+/g, `${START}$&`)
+    .replace(/[^\p{L}\p{N}\u0001]+/gu, '');
+
+// 찾을 항목 하나. names는 이름(제목, 다른 이름들), body는 설명 글이다.
+function searchable(kind, names, body, rest) {
+  const list = names.flat().filter((name) => typeof name === 'string' && name.trim() !== '');
+  return { kind, ...rest, keys: list.map(fold).filter(Boolean), keyMarks: list.map(mark), text: fold(body), textMark: mark(body) };
+}
+
+/**
+ * 검색할 수 있게 앱 안의 내용을 한 줄씩 정리한다.
+ * sets 기초 묶음, chapters 기초 과정, lineup 라인업, concepts 오늘의 개념과 지난 개념, latest 오늘 판(뉴스·트렌드).
+ */
+export function buildSearchIndex({ sets = [], chapters = [], lineup = [], concepts = [], latest = null }) {
   const entries = [];
   for (const set of sets) {
     for (const item of set.terms) {
-      entries.push({
-        kind: 'term',
-        item,
-        name: item.term,
-        keys: keysOf(item.term, item.full, item.reading, item.aliases ?? []),
-        text: fold(`${item.oneLine} ${item.explain} ${item.example}`),
-      });
+      entries.push(
+        searchable('term', [item.term, item.full, item.reading, item.aliases ?? []], `${item.oneLine} ${item.explain} ${item.example}`, { item, name: item.term }),
+      );
     }
-    for (const item of set.facts) {
-      entries.push({ kind: 'fact', item, keys: keysOf(item.title), text: fold(item.explain) });
-    }
+    for (const item of set.facts) entries.push(searchable('fact', [item.title], item.explain, { item }));
+  }
+  for (const concept of concepts) {
+    const body = `${concept.oneLine ?? ''} ${(concept.body ?? []).join(' ')} ${concept.analogy ?? ''}`;
+    entries.push(searchable('concept', [concept.term], body, { item: concept }));
   }
   for (const chapter of chapters) {
     const body = (chapter.sections ?? []).map((section) => `${section.heading} ${section.paragraphs.join(' ')}`).join(' ');
-    entries.push({
-      kind: 'chapter',
-      title: chapter.title,
-      sub: chapter.summary,
-      href: `#/study/${chapter.id}`,
-      keys: keysOf(chapter.title),
-      text: fold(`${chapter.summary} ${body}`),
-    });
+    entries.push(
+      searchable('chapter', [chapter.title], `${chapter.summary} ${body}`, { title: chapter.title, sub: chapter.summary, href: `#/study/${chapter.id}` }),
+    );
   }
   const addNews = (kind, items) => {
     for (const item of items ?? []) {
       const url = safeUrl(item.url);
       if (!url) continue;
-      entries.push({
-        kind,
-        title: item.titleKo || item.title,
-        sub: item.source,
-        url,
-        keys: keysOf(item.titleKo, item.title),
-        text: fold(`${item.summaryKo ?? ''} ${item.snippet ?? ''}`),
-      });
+      entries.push(
+        searchable(kind, [item.titleKo, item.title], `${item.summaryKo ?? ''} ${item.snippet ?? ''}`, {
+          title: item.titleKo || item.title,
+          sub: item.source,
+          url,
+          // 번역되지 않은 제목이면 그 언어(화면 낭독기가 맞는 발음으로 읽게)
+          lang: !item.titleKo && item.lang && item.lang !== 'ko' ? item.lang : null,
+        }),
+      );
     }
   };
   addNews('kr', latest?.newsKr?.items);
@@ -274,35 +336,38 @@ export function buildSearchIndex({ sets = [], chapters = [], lineup = [], latest
     for (const repo of section.items) {
       const url = safeUrl(repo.url);
       if (!url) continue;
-      entries.push({
-        kind: 'trend',
-        title: repo.name,
-        sub: repo.summaryKo || repo.description,
-        url,
-        keys: keysOf(repo.name, String(repo.name).split('/')[1]),
-        text: fold(`${repo.description ?? ''} ${repo.summaryKo ?? ''}`),
-      });
+      entries.push(
+        searchable('trend', [repo.name, String(repo.name).split('/')[1]], `${repo.description ?? ''} ${repo.summaryKo ?? ''}`, {
+          title: repo.name,
+          sub: repo.summaryKo || repo.description,
+          subLang: repo.summaryKo ? null : guessLang(repo.description),
+          url,
+        }),
+      );
     }
   }
   for (const entry of lineup) {
-    entries.push({
-      kind: 'lineup',
-      title: entry.name,
-      sub: entry.summary ?? '',
-      url: `https://github.com/${entry.repo}`,
-      keys: keysOf(entry.name, entry.repo, String(entry.repo).split('/')[1]),
-      text: fold(`${entry.summary ?? ''} ${entry.use ?? ''}`),
-    });
+    entries.push(
+      searchable('lineup', [entry.name, entry.repo, String(entry.repo).split('/')[1]], `${entry.summary ?? ''} ${entry.use ?? ''}`, {
+        title: entry.name,
+        sub: entry.summary ?? '',
+        url: `https://github.com/${entry.repo}`,
+      }),
+    );
   }
   return entries;
 }
 
-function score(entry, q) {
+// wordStart: 검색어가 영문·숫자로 시작할 때, 낱말의 첫머리에서 시작하는 것만 찾는 정규식. 한글로 시작하는 검색어면 null.
+function score(entry, q, wordStart) {
   if (entry.keys.includes(q)) return 100; // 이름이 정확히 같음
   if (entry.keys.some((key) => key.startsWith(q))) return 80;
+  if (wordStart) {
+    if (entry.keyMarks.some((key) => wordStart.test(key))) return 60;
+    return wordStart.test(entry.textMark) ? 20 : 0;
+  }
   if (entry.keys.some((key) => key.includes(q))) return 60;
-  if (entry.text.includes(q)) return 20; // 설명에만 나옴
-  return 0;
+  return entry.text.includes(q) ? 20 : 0; // 설명에만 나옴
 }
 
 // 두 낱말이 글자 하나만 다른가(바꾸기·빼기·넣기 한 번)
@@ -331,18 +396,25 @@ function oneEditApart(a, b) {
 
 /**
  * 검색한다. 결과는 종류별 묶음(정해진 순서)이고, 묶음 안에서는 이름이 맞는 것이 설명에만 나오는 것보다 앞선다.
+ * 한 묶음에는 PER_GROUP건까지만 싣고, 실제로 맞은 건수는 total에 적는다(묶음별, 전체).
  * 맞는 용어가 없고 검색어가 짧은 영문이면, 글자 하나만 다른 용어를 권한다(오타 대비: CPI → CLI, API, CPU).
+ * 문장부호를 빼고 영문·숫자 한 글자만 남는 검색어는 찾지 않고 tooShort로 알린다(한 글자는 거의 모든 항목에 들어 있다).
  */
 export function search(index, query) {
-  const q = fold(query);
+  const q = fold(query).slice(0, MAX_QUERY);
   const isAscii = /^[a-z0-9]+$/.test(q);
-  if (q.length === 0 || (isAscii && q.length < 2)) return { groups: [], suggestions: [] };
+  const nothing = { groups: [], suggestions: [], total: 0, tooShort: false };
+  if (q.length === 0) return nothing;
+  if (isAscii && q.length < 2) return { ...nothing, tooShort: true };
 
-  const scored = index.map((entry) => ({ entry, points: score(entry, q) })).filter((hit) => hit.points > 0);
+  // 영문·숫자로 시작하는 검색어: 낱말이 시작하는 자리에서, 낱말 사이의 경계를 건너뛰며 맞춘다("commandline" ↔ "command line").
+  // 뒤에 한글이 붙어도("AI의") 마찬가지다. 그러지 않으면 "OpenAI의"에 걸린다. q에는 글자와 숫자만 남아 있어 그대로 정규식에 쓴다.
+  const wordStart = /^[a-z0-9]/.test(q) ? new RegExp(START + Array.from(q).join(`${START}?`)) : null;
+  const scored = index.map((entry) => ({ entry, points: score(entry, q, wordStart) })).filter((hit) => hit.points > 0);
   const groups = [];
   for (const [kind, label] of GROUPS) {
     const hits = scored.filter((hit) => hit.entry.kind === kind).sort((a, b) => b.points - a.points);
-    if (hits.length > 0) groups.push({ kind, label, items: hits.slice(0, PER_GROUP).map((hit) => hit.entry) });
+    if (hits.length > 0) groups.push({ kind, label, total: hits.length, items: hits.slice(0, PER_GROUP).map((hit) => hit.entry) });
   }
 
   const namedTermFound = scored.some((hit) => hit.entry.kind === 'term' && hit.points >= 60);
@@ -354,22 +426,24 @@ export function search(index, query) {
       if (/^[a-z0-9]+$/.test(name) && oneEditApart(q, name) && !suggestions.includes(entry.name)) suggestions.push(entry.name);
     }
   }
-  return { groups, suggestions };
+  return { groups, suggestions, total: scored.length, tooShort: false };
 }
 
 // 낱말로 쓰인 AI("AI 에이전트", "AI가")나 인공지능이 이미 들어 있는가. "training" 속의 ai는 아니다.
 const MENTIONS_AI = /(?:^|[^a-z])ai(?![a-z])|인공지능/i;
 
 /**
- * 앱 밖에서 더 찾아보는 주소. 유튜브는 조회수 많은 영상 순, GitHub는 별 많은 저장소 순으로 열린다.
- * 유튜브에는 "AI"를 붙여 찾는다. 조회수순이라 "API"만 넣으면 이름이 같은 노래·게임 영상이 앞을 채운다.
+ * 앱 밖에서 더 찾아보는 주소. 유튜브는 인기순, GitHub는 별 많은 저장소 순으로 열린다.
+ * 유튜브의 인기순은 예전의 "조회수순"이 바뀐 것으로, 조회수가 많은 영상이 앞에 오지만 시청 시간 등도 함께 반영되어
+ * 정확한 조회수 순서는 아니다(2026-12-24에 열어서 확인). 그래서 "조회수순"이라고 적지 않는다.
+ * 유튜브에는 "AI"를 붙여 찾는다. "API"만 넣으면 이름이 같은 노래·게임 영상이 앞을 채운다.
  */
 export function outsideLinks(query) {
   const plain = String(query ?? '').trim();
   const forVideos = MENTIONS_AI.test(plain) ? plain : `AI ${plain}`;
   const q = encodeURIComponent(plain);
   return [
-    { id: 'youtube', label: '유튜브에서 조회수 많은 영상 보기', query: forVideos, url: `https://www.youtube.com/results?search_query=${encodeURIComponent(forVideos)}&sp=CAMSAhAB` },
+    { id: 'youtube', label: '유튜브에서 인기 영상 보기 (조회수 반영)', query: forVideos, url: `https://www.youtube.com/results?search_query=${encodeURIComponent(forVideos)}&sp=CAMSAhAB` },
     { id: 'github', label: 'GitHub에서 별 많은 저장소 보기', query: plain, url: `https://github.com/search?q=${q}&type=repositories&s=stars&o=desc` },
     { id: 'google', label: '구글에서 찾기', query: plain, url: `https://www.google.com/search?q=${q}` },
     { id: 'naver', label: '네이버에서 찾기', query: plain, url: `https://search.naver.com/search.naver?query=${q}` },

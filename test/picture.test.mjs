@@ -1,8 +1,8 @@
 // "그림"(설명용 도식)의 형태 규칙과 글자 설명.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ICON_NAMES } from '../app/js/icons.js';
-import { checkPicture, describePicture, cleanFlow } from '../app/js/picture.js';
+import { ICON_NAMES } from '../app/src/icons.js';
+import { checkPicture, describePicture, cleanFlow } from '../app/src/picture.js';
 
 const FLOW = { type: 'flow', steps: [{ icon: 'user', label: '사용자' }, { icon: 'agent', label: 'AI 에이전트' }, { icon: 'tool', label: '도구 실행' }] };
 const CYCLE = { type: 'cycle', steps: [{ icon: 'target', label: '예측' }, { icon: 'scale', label: '정답과 비교' }, { icon: 'gear', label: '조금 수정' }] };
@@ -92,4 +92,21 @@ test('cleanFlow: 쓸 수 있는 단계가 둘보다 적거나 형태가 틀리�
   assert.equal(cleanFlow({ steps: 'nope' }, ICON_NAMES), null);
   assert.equal(cleanFlow(null, ICON_NAMES), null);
   assert.equal(cleanFlow({}, ICON_NAMES), null);
+});
+
+test('checkPicture: 형태마다 글자 수 한도가 있다 — 한도까지는 받고, 한 글자라도 넘으면 거절한다', () => {
+  const side = (over) => ({ ...COMPARE, left: { ...COMPARE.left, ...over } });
+  const cases = [
+    ['비교 제목 12자', (n) => side({ title: '가'.repeat(n) }), 12],
+    ['비교 요점 18자', (n) => side({ points: ['가'.repeat(n)] }), 18],
+    ['조각의 전체 24자', (n) => ({ ...PIECES, whole: '가'.repeat(n) }), 24],
+    ['조각 8자', (n) => ({ ...PIECES, parts: ['가'.repeat(n), '나'] }), 8],
+    ['단계 이름 14자', (n) => ({ type: 'flow', steps: [{ icon: 'user', label: '가'.repeat(n) }, { icon: 'user', label: '나' }] }), 14],
+    ['겹 이름 12자', (n) => ({ type: 'nest', layers: ['가'.repeat(n), '나'] }), 12],
+    ['설명 40자', (n) => ({ ...FLOW, caption: '가'.repeat(n) }), 40],
+  ];
+  for (const [name, make, limit] of cases) {
+    assert.equal(checkPicture(make(limit), ICON_NAMES), null, `${name}: 한도까지는 받아야 한다`);
+    assert.match(checkPicture(make(limit + 1), ICON_NAMES), /길/, `${name}: 한도를 넘으면 거절해야 한다`);
+  }
 });

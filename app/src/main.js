@@ -1,4 +1,4 @@
-// 화면을 그리는 부분. 계산은 view.js, 그림 규칙은 picture.js, 읽은 장 기록은 store.js,
+// 화면을 그리는 부분. 계산은 view.js, 그림 규칙은 picture.js, 기기에 남기는 기록은 store.js,
 // 고정 학습 내용은 curriculum.js·basics.js·lineup.js에 있다.
 //
 // 수집한 글(제목, 발췌, AI 요약)은 모두 "글자"로만 넣는다(textContent / append).
@@ -8,12 +8,14 @@ import { CHAPTERS } from './curriculum.js';
 import { ICONS, ICON_NAMES } from './icons.js';
 import { LINEUP } from './lineup.js';
 import { checkPicture, describePicture } from './picture.js';
-import { loadDone, toggleDone } from './store.js';
+import { loadDone, markReloaded, pickStorage, reloadedRecently, saveResume, takeResume, toggleDone } from './store.js';
 import {
+  allConcepts,
   buildSearchIndex,
   checkEdition,
   editionLabel,
   freshness,
+  guessLang,
   lineupByYear,
   modelLabel,
   newsCard,
@@ -21,13 +23,16 @@ import {
   parseRoute,
   pickBasics,
   repoCard,
+  screenFor,
   search,
   searchHash,
+  showsEdition,
   studyProgress,
 } from './view.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const RELOAD_AFTER = 15 * 60 * 1000; // 앱으로 돌아왔을 때 이만큼 지났으면 새 판이 있는지 확인한다
+const RELOAD_GAP = 60 * 1000; // 화면을 스스로 새로 읽은 뒤 이만큼 지나기 전에는 다시 스스로 새로 읽지 않는다
 const TAB_TITLES = { kr: '국내 뉴스', world: '해외 뉴스', trends: '트렌드', study: '학습', search: '검색', about: '소개' };
 
 const main = document.getElementById('main');
@@ -37,15 +42,10 @@ const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const tabLinks = [...document.querySelectorAll('.tabbar a')];
 
-// 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 이번 방문 동안만 기억한다.
-const storage = (() => {
-  try {
-    window.localStorage.getItem('aiia.done');
-    return window.localStorage;
-  } catch {
-    return { getItem: () => null, setItem: () => {} };
-  }
-})();
+// 브라우저 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 이번 방문 동안만 기억한다.
+const storage = pickStorage(() => window.localStorage);
+// 탭이 열려 있는 동안만 남는 저장소. 화면을 새로 읽기 전에 보던 자리를 여기에 적어 둔다.
+const session = pickStorage(() => window.sessionStorage);
 
 const state = {
   loading: true,
@@ -54,8 +54,20 @@ const state = {
   error: null,
   loadedAt: 0,
   done: loadDone(storage),
-  index: buildSearchIndex({ sets: BASIC_SETS, chapters: CHAPTERS, lineup: LINEUP, latest: null }),
+  index: [],
 };
+
+/** 검색할 내용을 다시 정리한다. 앱에 든 고정 내용은 언제나, 뉴스·트렌드·개념은 받아 온 만큼 들어간다. */
+function rebuildIndex() {
+  state.index = buildSearchIndex({
+    sets: BASIC_SETS,
+    chapters: CHAPTERS,
+    lineup: LINEUP,
+    concepts: allConcepts(state.latest, state.concepts),
+    latest: state.latest,
+  });
+}
+rebuildIndex();
 
 // ---------------------------------------------------------------- DOM 도우미
 
@@ -86,6 +98,9 @@ function icon(name) {
   return svg;
 }
 
+// 화면 낭독기용 안내. 영어 제목(lang="en") 안에 들어가도 한국어로 읽히게 언어를 적어 둔다.
+const newTabNote = () => h('span', { class: 'sr-only', lang: 'ko', text: ' (새 탭에서 열림)' });
+
 /** 새 탭으로 여는 바깥 링크. 주소가 안전하지 않으면(null) 링크 없이 글자만 보인다. */
 function externalLink(url, props, ...children) {
   if (!url) return h('span', props, children);
@@ -94,7 +109,7 @@ function externalLink(url, props, ...children) {
     { ...props, href: url, target: '_blank', rel: 'noopener noreferrer' },
     children,
     icon('external'),
-    h('span', { class: 'sr-only', text: ' (새 탭에서 열림)' }),
+    newTabNote(),
   );
 }
 
@@ -210,11 +225,16 @@ async function loadData() {
   }
   try {
     const concepts = await fetchJson('./data/concepts.json');
-    state.concepts = Array.isArray(concepts) ? concepts : [];
+    state.concepts = Array.isArray(concepts) ? concepts.filter((concept) => concept !== null && typeof concept === 'object') : [];
   } catch {
     // 지난 개념 목록은 없어도 나머지 화면을 쓸 수 있으므로 비워 두고 넘어간다.
   }
-  state.index = buildSearchIndex({ sets: BASIC_SETS, chapters: CHAPTERS, lineup: LINEUP, latest: state.latest });
+  try {
+    rebuildIndex();
+  } catch (error) {
+    // 받은 내용이 예상과 다른 모양이어도 검색만 예전 그대로 두고, 화면은 "불러오는 중"에서 벗어나게 한다.
+    console.warn('검색할 내용을 정리하지 못했습니다:', error);
+  }
   state.loading = false;
   state.loadedAt = Date.now();
 }
@@ -322,6 +342,7 @@ const NEWS_COPY = {
     lede: '지금 한국에서 AI가 어떻게 쓰이고 있고, 어떤 영향을 주는지 보여 주는 소식입니다.',
     briefing: '오늘 한국의 AI',
     why: '어떤 영향',
+    plain: '오늘은 AI가 기사를 고르지 못했습니다. 국내 매체의 AI 관련 기사를 원문 제목과 발췌 그대로 보여 줍니다.',
     empty: '아직 국내 뉴스가 준비되지 않았습니다. 다음 업데이트부터 나타납니다.',
   },
   world: {
@@ -329,6 +350,7 @@ const NEWS_COPY = {
     lede: null,
     briefing: '오늘의 흐름',
     why: '왜 중요한가',
+    plain: '오늘은 AI가 기사를 정리하지 못했습니다. 원문 제목과 발췌를 그대로 보여 줍니다.',
     empty: '오늘은 모은 해외 뉴스가 없습니다.',
   },
 };
@@ -365,11 +387,13 @@ function newsView(kind) {
   const briefing = kind === 'kr' ? latest.newsKr?.briefing : latest.briefing;
   const lines = briefing?.lines ?? [];
   const now = new Date();
+  // AI가 한 건도 정리하지 못한 날은 탭의 기준대로 고른 목록이 아니므로, 소개 글 대신 그 사실을 적는다.
+  const lede = items.length > 0 && !items.some((item) => item.by) ? copy.plain : copy.lede;
   return h(
     'section',
     { class: 'view' },
     h('h2', { class: 'sr-only', text: copy.heading }),
-    copy.lede && h('p', { class: 'lede', text: copy.lede }),
+    lede && h('p', { class: 'lede', text: lede }),
     lines.length > 0 &&
       h(
         'section',
@@ -398,7 +422,7 @@ function repoArticle(repo, rank) {
     ],
     picture: repo.picture,
     text: [
-      view.body && h('p', { class: view.bodyIsRaw ? 'body is-raw' : 'body', text: view.body }),
+      view.body && h('p', { class: view.bodyIsRaw ? 'body is-raw' : 'body', lang: view.bodyIsRaw ? guessLang(view.body) : null, text: view.body }),
       view.use && h('p', { class: 'callout' }, labeled('이럴 때', view.use)),
       h('p', { class: 'credit' }, view.tag && h('span', { class: 'tag', text: view.tag }), view.by ? `${view.by} 소개` : '원래 설명 · AI 소개 없음'),
     ],
@@ -437,7 +461,7 @@ function lineupView() {
     trendsSwitcher('lineup'),
     h('p', {
       class: 'lede',
-      text: `예전부터 지금까지 많은 사람이 써 온 AI 도구를 공개된 해 순서로 골랐습니다.${hasStars ? ' 별 수는 오늘 GitHub에서 받은 값입니다.' : ''}`,
+      text: `GitHub에 공개된 AI 도구 가운데 예전부터 지금까지 많은 사람이 써 온 것을 골라(2026년 12월 기준), 처음 공개된 해 순서로 놓았습니다. ChatGPT처럼 GitHub에 올라와 있지 않은 서비스는 여기에 없습니다.${hasStars ? ' 별 수는 이 판을 만들 때 GitHub에서 받은 값입니다.' : ''}`,
     }),
     h(
       'ol',
@@ -452,6 +476,11 @@ function lineupView() {
       ),
     ),
   );
+}
+
+// 판을 받지 못했을 때의 트렌드 탭. "꾸준히 쓰는 것"은 판 없이도 볼 수 있으므로 그리로 가는 길은 남겨 둔다.
+function trendsUnavailable() {
+  return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '트렌드: 요즘 뜨는 것' }), trendsSwitcher(null), errorNotice());
 }
 
 function trendsView() {
@@ -482,9 +511,14 @@ function trendsView() {
 
 // ---------------------------------------------------------------- 퀴즈
 
+let quizCount = 0;
+
 function quizBlock(quiz) {
-  const result = h('p', { class: 'quiz-result', role: 'status' });
-  const retry = h('button', { type: 'button', class: 'text-button', hidden: true, onclick: reset }, '다시 풀기');
+  quizCount += 1;
+  const resultId = `quiz-result-${quizCount}`;
+  const result = h('p', { class: 'quiz-result', id: resultId, role: 'status' });
+  // 답을 고르면 초점이 이 단추로 옮겨 온다. 그때 결과 글도 함께 읽히도록 설명으로 이어 둔다.
+  const retry = h('button', { type: 'button', class: 'text-button', hidden: true, 'aria-describedby': resultId, onclick: reset }, '다시 풀기');
   const buttons = quiz.choices.map((choice, index) =>
     h(
       'button',
@@ -587,6 +621,22 @@ function todayConcept(concept) {
   );
 }
 
+/** 눌러서 펴 보는 개념 한 줄. 지난 개념 목록과 검색 결과에서 쓴다. */
+function conceptItem(concept) {
+  return h(
+    'details',
+    { class: 'past' },
+    h(
+      'summary',
+      {},
+      h('span', { class: 'past-term', text: concept.term }),
+      concept.date && h('span', { class: 'past-date', text: shortDate(concept.date) }),
+      h('span', { class: 'past-line', text: concept.oneLine }),
+    ),
+    h('div', { class: 'past-body' }, conceptDetail(concept)),
+  );
+}
+
 function pastConcepts() {
   const today = state.latest?.date;
   const past = state.concepts.filter((concept) => concept.date !== today).slice(0, 60);
@@ -595,28 +645,18 @@ function pastConcepts() {
     'section',
     { class: 'group' },
     h('h3', { class: 'group-title', text: '지난 개념' }),
-    h(
-      'ul',
-      { class: 'plain-list' },
-      past.map((concept) =>
-        h(
-          'li',
-          {},
-          h(
-            'details',
-            { class: 'past' },
-            h(
-              'summary',
-              {},
-              h('span', { class: 'past-term', text: concept.term }),
-              h('span', { class: 'past-date', text: shortDate(concept.date) }),
-              h('span', { class: 'past-line', text: concept.oneLine }),
-            ),
-            h('div', { class: 'past-body' }, conceptDetail(concept)),
-          ),
-        ),
-      ),
-    ),
+    h('ul', { class: 'plain-list' }, past.map((concept) => h('li', {}, conceptItem(concept)))),
+  );
+}
+
+// 오늘의 개념은 받아 온 판에 들어 있다. 판을 받는 중이거나 받지 못했을 때 그 자리에 놓는 안내.
+function conceptPending() {
+  if (state.loading) return h('p', { class: 'empty', role: 'status', text: '오늘의 개념을 불러오는 중입니다.' });
+  return h(
+    'div',
+    { class: 'empty' },
+    h('p', { text: '오늘의 개념을 불러오지 못했습니다. 위의 기초 상식과 용어는 인터넷 없이도 볼 수 있습니다.' }),
+    h('button', { type: 'button', class: 'text-button', onclick: reload }, '다시 시도'),
   );
 }
 
@@ -696,13 +736,18 @@ function studyView(sub) {
     return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '학습: 기초 과정' }), switcher, chapterList());
   }
 
-  const basics = pickBasics(BASIC_SETS, state.latest?.date ?? todayInKorea());
+  // 기초 묶음은 앱에 들어 있으므로 받아 온 판의 날짜가 아니라 오늘 날짜로 고른다(판이 늦어도 날마다 넘어간다).
+  const basics = pickBasics(BASIC_SETS, todayInKorea());
   return h(
     'section',
     { class: 'view' },
     h('h2', { class: 'sr-only', text: '학습: 오늘의 학습' }),
     switcher,
     h('p', { class: 'theme' }, labeled('오늘의 주제', basics.theme)),
+    h('p', {
+      class: 'theme-note',
+      text: `기초 묶음 ${BASIC_SETS.length}개 가운데 ${BASIC_SETS.indexOf(basics) + 1}번째입니다. 날마다 다음 묶음으로 넘어가고, 끝까지 가면 처음부터 다시 봅니다.`,
+    }),
     h(
       'section',
       { class: 'group' },
@@ -715,7 +760,7 @@ function studyView(sub) {
       h('h3', { class: 'group-title', text: 'AI 기초 용어 5' }),
       h('ol', { class: 'plain-list' }, basics.terms.map((term) => h('li', {}, termCard(term)))),
     ),
-    state.latest && todayConcept(state.latest.concept),
+    state.latest ? todayConcept(state.latest.concept) : conceptPending(),
     pastConcepts(),
   );
 }
@@ -736,7 +781,7 @@ function chapterView(id) {
     doneButton.replaceChildren(icon('check'), isDone ? '읽음으로 표시했습니다' : '다 읽었어요');
   };
   doneButton.addEventListener('click', () => {
-    state.done = toggleDone(storage, chapter.id);
+    state.done = toggleDone(storage, chapter.id, state.done);
     paintDone();
   });
   paintDone();
@@ -772,16 +817,24 @@ function chapterView(id) {
 // ---------------------------------------------------------------- 검색
 
 function resultLink(entry) {
-  const title = h('span', { class: 'result-title', text: entry.title });
-  const sub = entry.sub && h('span', { class: 'result-sub', text: entry.sub });
+  // 번역되지 않은 제목·설명에는 그 언어를 적어 둔다(화면 낭독기가 맞는 발음으로 읽게)
+  const title = h('span', { class: 'result-title', lang: entry.lang, text: entry.title });
+  const sub = entry.sub && h('span', { class: 'result-sub', lang: entry.subLang, text: entry.sub });
   if (entry.href) return h('a', { class: 'result', href: entry.href }, h('span', { class: 'result-text' }, title, sub), icon('right'));
   return h(
     'a',
     { class: 'result', href: entry.url, target: '_blank', rel: 'noopener noreferrer' },
     h('span', { class: 'result-text' }, title, sub),
     icon('external'),
-    h('span', { class: 'sr-only', text: ' (새 탭에서 열림)' }),
+    newTabNote(),
   );
+}
+
+/** 검색 결과 한 묶음의 목록. 용어·상식·개념은 내용을 바로 보여 주고, 나머지는 그 화면이나 원문으로 가는 링크다. */
+function resultList(group) {
+  const show = { term: (entry) => termCard(entry.item), fact: (entry) => factCard(entry.item), concept: (entry) => conceptItem(entry.item) }[group.kind];
+  const inline = group.kind === 'term' || group.kind === 'fact';
+  return h(inline ? 'ol' : 'ul', { class: 'plain-list' }, group.items.map((entry) => h('li', {}, show ? show(entry) : resultLink(entry))));
 }
 
 function searchView(query) {
@@ -790,19 +843,17 @@ function searchView(query) {
       'section',
       { class: 'view' },
       h('h2', { class: 'view-heading', text: '검색' }),
-      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. 기초 용어와 상식, 학습 과정, 오늘의 뉴스, 트렌드에서 찾습니다.' }),
+      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. 기초 용어와 상식, 오늘의 개념과 지난 개념, 기초 과정, 오늘의 뉴스, 트렌드에서 찾습니다.' }),
       h('p', { class: 'chips' }, ['GUI', 'CLI', 'API', 'MCP', '토큰', '에이전트'].map((word) => h('a', { class: 'chip', href: searchHash(word), text: word }))),
     );
   }
 
-  const { groups, suggestions } = search(state.index, query);
-  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
-  let summary = `앱 안에서 ${count}건을 찾았습니다.`;
-  if (count === 0) {
-    summary = /^[a-z0-9]$/i.test(query)
-      ? '영문과 숫자는 두 글자 이상 넣어 주세요.'
-      : '앱 안에는 맞는 내용이 없습니다. 아래 링크로 밖에서 찾아볼 수 있습니다.';
-  }
+  const { groups, suggestions, total, tooShort } = search(state.index, query);
+  const shown = groups.reduce((sum, group) => sum + group.items.length, 0);
+  let summary = `앱 안에서 ${total}건을 찾았습니다.`;
+  if (tooShort) summary = '영문과 숫자는 두 글자 이상 넣어 주세요.';
+  else if (total === 0) summary = '앱 안에는 맞는 내용이 없습니다. 아래 링크로 밖에서 찾아볼 수 있습니다.';
+  else if (shown < total) summary += ' 건수가 많은 종류는 잘 맞는 것부터 일부만 보여 줍니다.';
   return h(
     'section',
     { class: 'view' },
@@ -819,10 +870,8 @@ function searchView(query) {
       h(
         'section',
         { class: 'group' },
-        h('h3', { class: 'group-title', text: group.label }),
-        group.kind === 'term' || group.kind === 'fact'
-          ? h('ol', { class: 'plain-list' }, group.items.map((entry) => h('li', {}, group.kind === 'term' ? termCard(entry.item) : factCard(entry.item))))
-          : h('ul', { class: 'plain-list' }, group.items.map((entry) => h('li', {}, resultLink(entry)))),
+        h('h3', { class: 'group-title', text: group.total > group.items.length ? `${group.label} · ${group.total}건 중 ${group.items.length}건` : group.label }),
+        resultList(group),
       ),
     ),
     h(
@@ -834,7 +883,7 @@ function searchView(query) {
         { class: 'plain-list' },
         outsideLinks(query).map((link) => h('li', {}, resultLink({ title: link.label, sub: `"${link.query}"`, url: link.url }))),
       ),
-      h('p', { class: 'info-note', text: '바깥 사이트는 새 탭에서 열립니다. 조회수·별 순 정렬은 각 사이트의 기능입니다.' }),
+      h('p', { class: 'info-note', text: '바깥 사이트는 새 탭에서 열립니다. 유튜브의 인기순(조회수 반영)과 GitHub의 별 순 정렬은 각 사이트의 기능입니다.' }),
     ),
   );
 }
@@ -851,7 +900,7 @@ function aboutView() {
     ['국내 뉴스', '지금 한국에서 AI가 어떻게 쓰이고 어떤 영향을 주는지'],
     ['해외 뉴스', '세계의 새 모델, 제품, 연구, 정책'],
     ['트렌드', '요즘 뜨는 저장소와, 예전부터 꾸준히 쓰이는 도구'],
-    ['학습', '날마다 기초 상식 5개와 용어 5개, 오늘의 개념, 기초 과정 10장'],
+    ['학습', `날마다 기초 상식 5개와 용어 5개(묶음 ${BASIC_SETS.length}개가 차례로 돌아옵니다), 오늘의 개념, 기초 과정 ${CHAPTERS.length}장`],
   ];
   return h(
     'article',
@@ -886,17 +935,39 @@ function aboutView() {
 
 const scrollMemory = new Map();
 let currentKey = null;
+let renderedDay = null; // 화면을 마지막으로 그린 날(한국 날짜). 날이 바뀌면 오늘의 학습을 다시 그린다
+// 화면을 새로 읽기 전에 보던 화면과 자리({ key, y }). 같은 화면이 다 그려지면 그 자리로 돌아가고 잊는다.
+let resume = takeResume(session);
 
+const routeKey = (route) => [route.tab, route.sub, route.chapter, route.query].filter(Boolean).join('/');
+const isStudyHome = (route) => route.tab === 'study' && !route.sub && !route.chapter;
+
+// 어느 화면을 그릴지는 view.js의 screenFor가 정한다. 소개·검색·학습·라인업은 받아 온 판이 없어도 그린다:
+// 기초 과정과 각 장은 판과 아예 무관하고(showsEdition이 false: 판을 받은 뒤에 다시 그리지 않는다), 오늘의 학습과 라인업은
+// 앱에 든 내용을 먼저 보여 준 뒤 판이 오면 오늘의 개념과 별 수를 채운다.
 function buildView(route) {
-  if (route.tab === 'about') return aboutView();
-  if (route.tab === 'search') return searchView(route.query);
-  if (route.chapter) return chapterView(route.chapter);
-  if (state.loading) return skeleton();
-  if (route.tab === 'study') return studyView(route.sub);
-  if (route.tab === 'trends' && route.sub === 'lineup') return lineupView();
-  if (!state.latest) return errorNotice();
-  if (route.tab === 'trends') return trendsView();
-  return newsView(route.tab);
+  switch (screenFor(route, { loading: state.loading, hasEdition: Boolean(state.latest) })) {
+    case 'about':
+      return aboutView();
+    case 'search':
+      return searchView(route.query);
+    case 'chapter':
+      return chapterView(route.chapter);
+    case 'study':
+      return studyView(route.sub);
+    case 'lineup':
+      return lineupView();
+    case 'loading':
+      return skeleton();
+    case 'trends-error':
+      return trendsUnavailable();
+    case 'error':
+      return errorNotice();
+    case 'trends':
+      return trendsView();
+    default:
+      return newsView(route.tab);
+  }
 }
 
 function titleFor(route) {
@@ -907,10 +978,11 @@ function titleFor(route) {
 
 function render() {
   const route = parseRoute(window.location.hash);
-  const key = [route.tab, route.sub, route.chapter, route.query].filter(Boolean).join('/');
+  const key = routeKey(route);
   const sameRoute = key === currentKey;
   const scrollY = window.scrollY;
   if (currentKey !== null && !sameRoute) scrollMemory.set(currentKey, scrollY);
+  if (resume && resume.key !== key) resume = null; // 새로 읽기 전과 다른 화면이다
 
   renderHeader();
   main.replaceChildren(buildView(route));
@@ -919,10 +991,16 @@ function render() {
     else link.removeAttribute('aria-current');
   }
   document.title = `${titleFor(route)} · AIIA`;
-  if (route.tab === 'search') searchInput.value = route.query;
-  else if (document.activeElement !== searchInput) searchInput.value = '';
+  // 검색창의 글자를 주소와 맞춘다. 사용자가 입력하고 있으면 건드리지 않는다: 같은 화면을 다시 그리는 중이거나,
+  // 화면 코드가 뜨기도 전에(검색창은 HTML에 이미 있다) 무언가를 적어 둔 첫 그리기일 때.
+  const typing = document.activeElement === searchInput && (sameRoute || (currentKey === null && searchInput.value !== ''));
+  if (!typing) searchInput.value = route.tab === 'search' ? route.query : '';
 
-  if (sameRoute) {
+  if (resume) {
+    // 새로 읽기 전에 보던 자리로 돌아간다. 판을 기다리는 화면은 아직 짧으므로, 판을 받아 다 그릴 때까지 기억해 둔다.
+    window.scrollTo(0, resume.y);
+    if (!state.loading || !showsEdition(route)) resume = null;
+  } else if (sameRoute) {
     window.scrollTo(0, scrollY);
   } else {
     // 목록 화면은 보던 위치로 돌아가고, 장과 검색 결과는 항상 처음부터 본다.
@@ -931,25 +1009,136 @@ function render() {
     if (currentKey !== null && document.activeElement !== searchInput) main.focus({ preventScroll: true });
   }
   currentKey = key;
+  renderedDay = todayInKorea();
 }
 
+/**
+ * 판을 새로 받은 뒤 화면을 고친다. 판과 무관한 화면(기초 과정, 각 장)은 머리글만 고치고 그대로 둔다:
+ * 다시 그리면 풀고 있던 퀴즈가 지워진다.
+ */
+function renderAfterLoad() {
+  if (showsEdition(parseRoute(window.location.hash))) render();
+  else renderHeader();
+}
+
+// "다시 시도" 단추. 받는 동안 다른 화면(예: 읽던 장)으로 옮겨 갔을 수 있으므로, 끝난 뒤에는 판을 보여 주는 화면만 다시 그린다.
 async function reload() {
   state.loading = !state.latest;
   render();
   await loadData();
-  render();
+  renderAfterLoad();
 }
+
+// 지금 보고 있는 화면과 자리를 적어 둔다. 화면을 새로 읽으면(새 버전 반영, 브라우저가 가려 둔 탭을 되살릴 때) 여기로 돌아온다.
+// 판을 기다리느라 아직 되돌리지 못한 자리(resume)가 있으면 그것을 다시 적는다. 그때의 화면은 짧은 자리 표시뿐이라
+// 지금 위치를 적으면 맨 위가 되어 버린다.
+function rememberPlace() {
+  if (currentKey === null) return;
+  saveResume(session, currentKey, resume?.key === currentKey ? resume.y : window.scrollY);
+}
+
+// ---------------------------------------------------------------- 새 버전 반영 (서비스 워커)
+//
+// 앱 파일은 서비스 워커가 저장해 둔 "한 벌"에서 열린다(sw.js). 새 배포가 있으면 브라우저가 뒤에서 새 한 벌을 받아 두고,
+// 다 뜬 이 화면이 새 워커에게 "이제 맡아도 된다"고 알린다(아래 startWorker). 워커가 바뀌어도 이미 열려 있는 화면은
+// 옛 파일 그대로이므로, 화면을 한 번 새로 읽어 새 한 벌로 넘어간다. 읽고 있던 사람을 방해하지 않도록,
+// 이미 무언가를 누른 뒤라면 앱이 가려질 때(다른 앱·탭으로 갈 때)로 미룬다. 보던 자리는 적어 두었다가 되돌린다.
+//
+// 아래 듣는 귀들은 판을 받기(loadData) 전에 달아 둔다. 판을 받는 몇 초 사이에 워커가 바뀌거나 사용자가 화면을
+// 누르는 것도 놓치지 않기 위해서다.
+const workers = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+let controlled = Boolean(workers?.controller); // 처음 방문이면 false: 지금 화면이 방금 받은 최신이다
+let touched = false;
+let newVersionReady = false;
+
+for (const type of ['pointerdown', 'keydown', 'wheel']) {
+  window.addEventListener(
+    type,
+    () => {
+      touched = true;
+      resume = null; // 사용자가 직접 움직이기 시작했으면 예전 자리로 끌고 가지 않는다
+    },
+    { once: true, passive: true },
+  );
+}
+
+function reloadApp() {
+  rememberPlace();
+  markReloaded(session, Date.now());
+  window.location.reload();
+}
+
+workers?.addEventListener('controllerchange', () => {
+  if (!controlled) {
+    controlled = true; // 처음 설치된 워커가 이 화면을 맡았을 뿐이다. 새로 읽을 것이 없다
+    return;
+  }
+  newVersionReady = true;
+  // 아직 아무것도 누르지 않았거나 화면이 가려져 있으면 바로 새로 읽는다. 방금 스스로 새로 읽은 직후라면
+  // (무언가 잘못되어 되풀이되는 경우) 다음 기회로 미룬다.
+  const unnoticed = !touched || document.visibilityState === 'hidden';
+  if (unnoticed && !reloadedRecently(session, Date.now(), RELOAD_GAP)) reloadApp();
+});
+
+async function startWorker() {
+  if (!workers) return;
+  try {
+    // 워커가 이미 일하고 있는데도 이 화면을 맡고 있지 않다면(강력 새로고침으로 연 화면), 처음 방문이 아니다.
+    // 다음에 워커가 이 화면을 맡는 것은 새 버전이 자리를 잡았다는 뜻이므로, 그때는 새로 읽어야 한다.
+    const existing = await workers.getRegistration();
+    if (existing?.active?.state === 'activated' && !workers.controller) controlled = true;
+
+    const registration = await workers.register('./sw.js');
+    // 설치를 마치고 기다리는 워커에게 자리를 잡아도 된다고 알린다. 이 화면은 이미 다 떴으므로(모듈을 모두 받았다)
+    // 지금 워커가 바뀌어도 옛 파일과 새 파일이 섞이지 않는다.
+    const promote = (worker) => {
+      if (!worker) return;
+      const tell = () => {
+        if (worker.state === 'installed') worker.postMessage('skipWaiting');
+      };
+      worker.addEventListener('statechange', tell);
+      tell();
+    };
+    promote(registration.waiting);
+    promote(registration.installing);
+    registration.addEventListener('updatefound', () => promote(registration.installing));
+  } catch (error) {
+    console.warn('오프라인 저장 기능을 켜지 못했습니다:', error);
+  }
+}
+
+// ---------------------------------------------------------------- 듣는 귀
 
 window.addEventListener('hashchange', render);
 window.addEventListener('online', renderHeader);
 window.addEventListener('offline', renderHeader);
+window.addEventListener('pagehide', rememberPlace);
 
-// 하루 지나 앱으로 돌아왔을 때 새 판을 받아 온다.
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible' || Date.now() - state.loadedAt < RELOAD_AFTER) return;
-  const before = state.latest?.generatedAt;
-  await loadData();
-  if (state.latest?.generatedAt !== before) render();
+  if (document.visibilityState !== 'visible') {
+    // 앱이 가려진다. 휴대폰은 가려 둔 앱을 말없이 닫기도 하므로 보던 자리를 지금 적어 둔다.
+    rememberPlace();
+    if (newVersionReady) reloadApp();
+    return;
+  }
+  if (newVersionReady) {
+    reloadApp(); // 가려질 때 새로 읽지 못한 경우
+    return;
+  }
+  // 앱을 닫지 않고 며칠씩 쓰는 경우에도 새 배포를 알아채도록, 돌아올 때마다 확인을 부탁한다.
+  workers?.getRegistration().then((registration) => registration?.update()).catch(() => {});
+
+  // 한참 지나 돌아왔으면 새 판을 받아 온다. 날이 바뀌었으면 오늘의 학습도 새 묶음으로 넘어간다.
+  const dayChanged = renderedDay !== todayInKorea();
+  if (Date.now() - state.loadedAt >= RELOAD_AFTER) {
+    const before = state.latest?.generatedAt;
+    await loadData();
+    if (state.latest?.generatedAt !== before) {
+      renderAfterLoad();
+      return;
+    }
+  }
+  if (dayChanged && isStudyHome(parseRoute(window.location.hash))) render();
   else renderHeader();
 });
 
@@ -968,21 +1157,29 @@ searchForm.addEventListener('submit', (event) => {
 // 탭 막대의 아이콘을 그리고, 지금 보고 있는 탭을 다시 누르면 맨 위로 올라가게 한다.
 for (const link of tabLinks) {
   link.prepend(icon(link.dataset.icon));
-  link.addEventListener('click', () => {
+  link.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // 새 탭·새 창으로 열기
     const route = parseRoute(window.location.hash);
     if (!route.chapter && !route.sub && route.tab === link.dataset.tab) {
+      // 이미 이 탭이다. 주소를 바꾸면(예: 주소 없이 연 첫 화면 → #/kr) 화면을 다시 그리면서 올라가던 것이 멈추므로,
+      // 이동은 막고 맨 위로만 올린다.
+      event.preventDefault();
       window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
   });
 }
 searchForm.querySelector('button').prepend(icon('search'));
 
-render();
-await loadData();
-render();
+// 보던 위치는 이 앱이 화면마다 기억했다가 되돌린다. 브라우저가 따로 되돌리면 둘이 엇갈린다.
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch((error) => {
-    console.warn('오프라인 저장 기능을 켜지 못했습니다:', error);
-  });
+// ---------------------------------------------------------------- 시작
+
+render();
+try {
+  await loadData();
+  renderAfterLoad();
+} finally {
+  // 판을 받다가 무슨 일이 생겨도 워커는 등록한다(오프라인 저장, 다음 배포로 넘어가는 길).
+  startWorker();
 }

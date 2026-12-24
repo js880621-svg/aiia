@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stampedSw } from './shell.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app');
 const port = Number(process.env.PORT) || 5173;
@@ -32,7 +33,9 @@ const server = createServer(async (req, res) => {
       res.writeHead(403).end('Forbidden');
       return;
     }
-    const body = await readFile(file);
+    // 서비스 워커는 지금의 앱 파일 목록과 지문("도장")을 찍어서 내준다. 배포할 때 scripts/stamp.mjs가 하는 일과 같다.
+    // 파일을 고치면 도장이 달라지므로, 다음에 화면을 열 때 브라우저가 새 한 벌을 받는다.
+    const body = file === path.join(root, 'sw.js') ? await stampedSw(root) : await readFile(file);
     res.writeHead(200, {
       'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
       'cache-control': 'no-cache',

@@ -1,5 +1,5 @@
 // 아이콘 그림 데이터. 각 아이콘은 24×24 격자에 그리는 선 도형의 목록이다: [태그, 속성].
-// app/js/main.js가 이 데이터로 SVG를 만들고, 업데이트 작업은 ICON_NAMES를 AI가 고를 수 있는 아이콘 목록으로 쓴다.
+// app/src/main.js가 이 데이터로 SVG를 만들고, 업데이트 작업은 ICON_NAMES를 AI가 고를 수 있는 아이콘 목록으로 쓴다.
 //
 // 그림 출처: Lucide (https://lucide.dev), lucide-static 1.96.0에서 추출.
 // 일부 아이콘은 Feather(MIT License, Copyright (c) 2013-present Cole Bemis)에서 유래했다.

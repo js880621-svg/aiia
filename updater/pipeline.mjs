@@ -1,9 +1,10 @@
 // 하루치 판(edition)을 만든다: 수집 → 선별 → AI 정리 → 앱 데이터 조립.
 // 네트워크와 AI는 바깥에서 주입받는다(테스트에서 가짜로 바꿀 수 있게).
 import { parseFeed } from './feeds.mjs';
-import { selectCandidates } from './news.mjs';
+import { selectCandidates, looksForeign, sameStory } from './news.mjs';
 import { buildTrendQueries, searchUrl, readmeUrl, selectTrends, cleanReadme } from './github.mjs';
 import { lineupSearchUrls, starsFromSearch } from './lineup.mjs';
+import { briefError } from './redact.mjs';
 import { kstDate, pickGlossaryConcept, recordConcept, conceptProviderOrder } from './study.mjs';
 import {
   newsTask,
@@ -28,7 +29,14 @@ const KR_NEWS_LIMIT = 8;
 const RECENT_TERMS = 60; // 이 개수만큼의 최근 개념은 다시 고르지 않는다
 const README_ACCEPT = 'application/vnd.github.raw+json';
 
-const reason = (err) => String(err?.message ?? err);
+// 수집 실패 이유도 공개되는 데이터에 실리므로, 토큰처럼 보이는 글자는 가리고 짧게 남긴다.
+const reason = briefError;
+
+// 이미 실린 기사들과 같은 기사(같은 주소·같은 제목)가 아닌 것만 남기는 거름망
+const notIn = (published) => {
+  const same = sameStory(published);
+  return (item) => !same(item);
+};
 
 export async function buildEdition({ now, feeds, chapters, glossary, history = [], lineupRepos = [], fetchText, fetchJson, llm }) {
   const date = kstDate(now);
@@ -77,13 +85,26 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   let lineupStars = {};
   if (lineupRepos.length > 0) {
     const name = 'GitHub 라인업 별 수';
-    try {
-      const results = [];
-      for (const url of lineupSearchUrls(lineupRepos)) results.push(await fetchJson(url));
-      lineupStars = starsFromSearch(results, lineupRepos);
+    // 저장소가 많아 여러 번에 나눠 묻는다. 한 번이 실패해도 이미 받은 별 수는 쓴다.
+    const results = [];
+    let firstError = null;
+    for (const url of lineupSearchUrls(lineupRepos)) {
+      try {
+        results.push(await fetchJson(url));
+      } catch (err) {
+        firstError ??= err;
+      }
+    }
+    lineupStars = starsFromSearch(results, lineupRepos);
+    if (firstError) {
+      failed.push({ name, error: reason(firstError) });
+    } else {
       ok.push(name);
-    } catch (err) {
-      failed.push({ name, error: reason(err) });
+      // 요청은 됐는데 답에 없는 저장소: 이름이 바뀌었거나 없어졌을 수 있다. 조용히 빈칸으로 두지 않고 알린다.
+      const missing = lineupRepos.filter((repo) => !(repo in lineupStars));
+      if (missing.length > 0) {
+        warnings.push(`라인업 저장소 ${missing.length}곳의 별 수를 받지 못했습니다(이름이 바뀌었는지 확인 필요): ${missing.join(', ')}`);
+      }
     }
   }
 
@@ -102,11 +123,11 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
     );
     const missing = results.filter((result) => result.status === 'rejected').length;
     if (missing > 0) {
-      warnings.push(`README ${repos.length}개 중 ${missing}개를 읽지 못해, 그 저장소는 설명만 보고 소개를 썼습니다.`);
+      warnings.push(`README ${repos.length}개 중 ${missing}개를 읽지 못했습니다(그 저장소는 설명만 참고).`);
     }
   }
 
-  // 4) AI 정리. 과제들을 동시에 맡긴다.
+  // 4) AI 정리.
   const headlines = [
     ...candidates.slice(0, 12).map((candidate) => candidate.title),
     ...krCandidates.slice(0, 6).map((candidate) => candidate.title),
@@ -118,27 +139,47 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
     .slice(0, RECENT_TERMS)
     .map((entry) => entry.term);
 
-  const [newsOut, krOut, trendsOut, conceptOut] = await Promise.all([
-    candidates.length > 0 ? llm.run(NEWS_ORDER, newsTask(candidates, { date })) : null,
-    krCandidates.length > 0 ? llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: KR_NEWS_LIMIT })) : null,
+  // 뉴스는 국내 → 해외 순서로 맡긴다. 국내 탭에 싣기로 한 기사를 해외 후보에서 미리 빼야
+  // 같은 기사가 두 탭에 나오지 않고, 해외 탭의 건수와 "오늘의 흐름"이 실제 목록과 어긋나지 않는다.
+  async function newsWork() {
+    const krOut = krCandidates.length > 0 ? await llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: KR_NEWS_LIMIT })) : null;
+    const krByAi = krOut ? applyNews(krCandidates, krOut.data, krOut.by, KR_NEWS_LIMIT) : null;
+
+    const worldCandidates = krByAi ? candidates.filter(notIn(krByAi.news)) : candidates;
+    const newsOut = worldCandidates.length > 0 ? await llm.run(NEWS_ORDER, newsTask(worldCandidates, { date })) : null;
+    const worldByAi = newsOut ? applyNews(worldCandidates, newsOut.data, newsOut.by) : null;
+
+    // AI가 못 한 쪽은 원문 그대로 싣는다. 내용을 판단할 수 없으므로 매체와 제목으로 어림잡아 나눈다:
+    //   국내 탭 = 국내 후보 가운데 제목이 해외 소식처럼 보이지 않는 것
+    //   해외 탭 = 해외 전용 매체의 기사 + 국내외를 함께 다루는 매체의 기사 가운데 제목이 해외 소식처럼 보이는 것
+    // 어느 쪽이든 다른 탭에 이미 실린 기사는 뺀다.
+    const worldOnly = (item) => !poolsOf.get(item.sourceId)?.includes('kr');
+    const krPool = krCandidates.filter(notIn(worldByAi?.news ?? []));
+    const domesticLooking = krPool.filter((item) => !looksForeign(item.title));
+    // 어림짐작이 후보를 모두 걸러 버렸으면(그날 기사 제목마다 해외 이름이 있는 경우) 탭을 비우지 않고 거르지 않은 목록을 쓴다.
+    const kr = krByAi ?? plainNews(domesticLooking.length > 0 ? domesticLooking : krPool, KR_NEWS_LIMIT);
+    const world =
+      worldByAi ?? plainNews(worldCandidates.filter((item) => worldOnly(item) || looksForeign(item.title)).filter(notIn(kr.news)));
+    return { kr, world, usedAi: Boolean(krOut || newsOut) };
+  }
+
+  // 트렌드와 오늘의 개념은 뉴스와 상관없으므로 그동안 함께 진행한다.
+  const [newsResult, trendsOut, conceptOut] = await Promise.all([
+    newsWork(),
     repos.length > 0 ? llm.run(TRENDS_ORDER, trendsTask(repos, readmes)) : null,
     llm.run(conceptProviderOrder(date), conceptTask({ date, headlines, recentTerms, chapters })),
   ]);
 
   // 5) 조립. AI가 못 한 부분은 원문·기본 사전으로 채운다.
-  // 국내 탭에 실린 기사는 해외 탭에서 뺀다(같은 기사가 두 탭에 나오지 않게).
-  const kr = krOut ? applyNews(krCandidates, krOut.data, krOut.by, KR_NEWS_LIMIT) : plainNews(krCandidates, KR_NEWS_LIMIT);
-  const krUrls = new Set(kr.news.map((item) => item.url));
-  const notInKr = (item) => !krUrls.has(item.url);
-  const world = newsOut ? applyNews(candidates, newsOut.data, newsOut.by) : plainNews(candidates.filter(notInKr));
+  const { kr, world } = newsResult;
   const briefing = world.briefing;
-  const news = world.news.filter(notInKr);
+  const news = world.news;
   const trendSections = trendsOut ? applyTrends(sections, trendsOut.data, trendsOut.by) : plainTrends(sections);
   const concept = conceptOut
     ? applyConcept(conceptOut.data, conceptOut.by, date)
     : glossaryConcept(pickGlossaryConcept(date, glossary, recentTerms), date);
 
-  if (!newsOut && !krOut && !trendsOut && !conceptOut) {
+  if (!newsResult.usedAi && !trendsOut && !conceptOut) {
     warnings.push('AI 요약 없이 만든 판입니다: 뉴스·트렌드는 원문 그대로, 오늘의 개념은 기본 사전에서 가져왔습니다.');
   }
 

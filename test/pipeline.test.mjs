@@ -106,7 +106,7 @@ const CANNED = {
     quiz: { question: '추론 모델의 특징은?', choices: ['가', '나', '다', '라'], answerIndex: 1, explanation: '나.' },
   },
 };
-function fakeProvider(id, model) {
+function fakeProvider(id, model, { failing = [], canned = CANNED } = {}) {
   const tasks = [];
   return {
     id,
@@ -115,7 +115,8 @@ function fakeProvider(id, model) {
     tasks,
     async generate(task) {
       tasks.push(task);
-      return { data: CANNED[task.name], model };
+      if (failing.includes(task.name)) throw new Error('HTTP 500');
+      return { data: canned[task.name], model };
     },
   };
 }
@@ -246,6 +247,14 @@ test('README를 못 읽은 저장소가 있으면 경고에 개수를 남긴다'
   assert.ok(latest.meta.warnings.some((w) => /README/.test(w) && /1/.test(w)), latest.meta.warnings.join(' | '));
 });
 
+test('README 경고는 일어난 일만 적는다: AI가 소개를 쓰지 못한 날에도 "소개를 썼습니다"라고 하지 않는다', async () => {
+  const failing = { id: 'anthropic', model: 'claude-test', generate: async () => { throw new Error('rate limited'); } };
+  const { latest } = await buildEdition(base({ llm: createLlm({ anthropic: failing }) }));
+  const readme = latest.meta.warnings.filter((w) => /README/.test(w));
+  assert.equal(readme.length, 1, latest.meta.warnings.join(' | '));
+  assert.doesNotMatch(readme[0], /썼습니다/);
+});
+
 test('같은 날 다시 만들어도 기본 사전에서 고르는 개념은 바뀌지 않는다(오늘 것을 "이미 다룬 개념"으로 치지 않는다)', async () => {
   const second = { ...GLOSSARY[0], term: '임베딩' };
   // 2026-12-24는 20811일째이고 20811 % 2 = 1이므로, 사전이 두 개면 두 번째('임베딩') 차례다.
@@ -326,8 +335,12 @@ test('AI 사용: 국내 뉴스는 Claude가 먼저 맡아 국내 탭에 싣고, 
   ]);
   assert.deepEqual(latest.newsKr.briefing, { lines: ['공공 분야에서 AI 실증이 늘고 있다.'], by: 'claude-test' });
 
-  // 해외 쪽 AI는 n3(openai/1)와 n1(aitimes/1)을 골랐지만, aitimes/1은 국내 탭에 실렸으므로 뺀다
+  // 국내 탭에 실린 aitimes/1은 해외 후보에서 미리 빠진다. (준비된 답의 n1은 모르는 번호가 되어 버려진다.)
   assert.deepEqual(latest.news.map((n) => n.url), ['https://openai.test/1']);
+  const worldTask = openai.tasks.find((task) => task.name === 'news');
+  assert.ok(!worldTask.user.includes('국내 AI 기본법 시행'), '국내 탭에 실린 기사는 해외 과제의 후보에 없어야 한다');
+  assert.ok(worldTask.user.includes('AI 반도체 투자 확대'), '국내 탭에 실리지 않은 기사는 해외 후보로 남는다');
+  assert.ok(worldTask.user.includes('A new reasoning model'));
 
   assert.deepEqual(openai.tasks.map((task) => task.name), ['news']);
   assert.deepEqual(anthropic.tasks.map((task) => task.name).sort(), ['concept', 'news_kr', 'trends']);
@@ -390,4 +403,166 @@ test('라인업 목록을 주지 않으면 별 수를 묻지 않는다', async (
   const { latest } = await buildEdition(base({ fetchJson: recording }));
   assert.deepEqual(asked.filter((url) => url.includes('repo%3A')), []);
   assert.deepEqual(latest.trends.lineupStars, {});
+});
+
+// ---------------------------------------------------------------- 국내/해외 나누기의 나머지 경우
+
+test('국내 과제만 실패하면: AI가 정리한 해외 뉴스는 그대로 두고, 국내 탭의 원문 목록에서 그 기사를 뺀다', async () => {
+  const openai = fakeProvider('openai', 'gpt-test', { failing: ['news_kr'] });
+  const anthropic = fakeProvider('anthropic', 'claude-test', { failing: ['news_kr'] });
+  const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText, llm: createLlm({ openai, anthropic }) }));
+
+  // 해외: AI가 고른 두 건(n3, n1)이 요약과 함께 그대로 남는다
+  assert.deepEqual(latest.news.map((n) => [n.url, n.titleKo, n.by]), [
+    ['https://openai.test/1', '새 추론 모델 공개', 'gpt-test'],
+    ['https://aitimes.test/1', 'AI 기본법 시행', 'gpt-test'],
+  ]);
+  // 국내: 원문 그대로. 해외 탭에 요약되어 실린 aitimes/1은 여기에 다시 싣지 않는다
+  assert.deepEqual(latest.newsKr.items.map((n) => [n.url, n.by]), [
+    ['https://yna.test/1', null],
+    ['https://aitimes.test/2', null],
+  ]);
+  assert.equal(latest.newsKr.briefing, null);
+  assert.ok(latest.meta.warnings.some((w) => /news_kr/.test(w)), latest.meta.warnings.join(' | '));
+});
+
+test('해외 과제만 실패하면: 국내 탭은 AI 정리 그대로, 해외 탭은 국내 탭에 실린 기사를 뺀 원문 목록', async () => {
+  const openai = fakeProvider('openai', 'gpt-test', { failing: ['news'] });
+  const anthropic = fakeProvider('anthropic', 'claude-test', { failing: ['news'] });
+  const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText, llm: createLlm({ openai, anthropic }) }));
+  assert.deepEqual(latest.newsKr.items.map((n) => [n.url, n.by]), [
+    ['https://yna.test/1', 'claude-test'],
+    ['https://aitimes.test/1', 'claude-test'],
+  ]);
+  // 해외: 해외 전용 피드의 기사만. (aitimes/2는 제목에 해외 이름이 없는 공용 피드 기사라 싣지 않는다.)
+  assert.deepEqual(latest.news.map((n) => [n.url, n.by]), [['https://openai.test/1', null]]);
+  assert.equal(latest.briefing, null);
+});
+
+// 피드를 여러 개 만들어 건수 한도와 탭 나누기를 함께 본다
+function manyFeeds() {
+  const feeds = [];
+  const bodies = {};
+  const add = (id, pools, lang, titles) => {
+    const url = `https://feeds.test/${id}`;
+    feeds.push({ id, name: id, url, lang, focus: 'ai', pools });
+    bodies[url] = rss(
+      titles.map((title, index) => ({
+        title,
+        link: `https://${id}.test/${index + 1}`,
+        desc: 'AI 소식.',
+        // 한국 시간 12월 24일 08:59, 08:58 … (피드 안에서 위에 있는 기사가 더 최근)
+        date: `Wed, 23 Dec 2026 23:${String(59 - index).padStart(2, '0')}:00 GMT`,
+      })),
+    );
+  };
+  for (const id of ['w1', 'w2', 'w3']) add(id, ['world'], 'en', [1, 2, 3, 4, 5, 6].map((n) => `${id} world AI story ${n}`));
+  add('shared', ['world', 'kr'], 'ko', ['오픈AI 새 모델 공개', '국내 병원 AI 판독 도입', '엔비디아 새 칩 발표', '서울시 AI 민원 상담 시작', '국내 AI 스타트업 투자 유치']);
+  add('k1', ['kr'], 'ko', ['은행 AI 상담원 도입', 'AI 교과서 수업 시작', '구글 제미나이 새 기능', '물류센터 AI 로봇 가동', 'AI 면접 확산']);
+  add('k2', ['kr'], 'ko', ['농가 AI 병해충 진단', 'AI 반도체 수출 늘었다', '공공기관 AI 문서 요약', '중소기업 AI 도입 지원', 'AI 사기 전화 주의보']);
+  // 해외 전용 피드에 국내 탭과 제목이 같은 기사가 하나 있다(주소는 다르다)
+  bodies['https://feeds.test/w1'] = bodies['https://feeds.test/w1'].replace('w1 world AI story 2', 'AI 반도체 수출 늘었다!');
+  return { feeds, fetchText: async (url) => bodies[url] ?? fetchText(url) };
+}
+
+test('AI 없이: 국내 8건·해외 12건까지 싣고, 탭을 나누는 기준을 지키며, 같은 기사가 두 탭에 나오지 않는다', async () => {
+  const { latest } = await buildEdition(base(manyFeeds()));
+  const kr = latest.newsKr.items;
+  const world = latest.news;
+
+  assert.equal(kr.length, 8);
+  assert.equal(world.length, 12, '국내 탭과 겹쳐 빠진 자리는 다른 후보로 채운다');
+
+  // 국내: 국내 매체와 공용 매체의 기사 가운데 제목이 해외 소식처럼 보이지 않는 것만
+  assert.ok(kr.every((n) => /^https:\/\/(k1|k2|shared)\.test\//.test(n.url)), kr.map((n) => n.url).join(' '));
+  for (const foreign of ['오픈AI 새 모델 공개', '엔비디아 새 칩 발표', '구글 제미나이 새 기능']) {
+    assert.ok(!kr.some((n) => n.title === foreign), `${foreign}는 국내 탭에 싣지 않는다`);
+  }
+  // 해외: 해외 전용 매체의 기사와, 공용 매체의 기사 가운데 제목이 해외 소식처럼 보이는 것만
+  assert.ok(world.every((n) => /^https:\/\/(w1|w2|w3|shared)\.test\//.test(n.url)));
+  const sharedInWorld = world.filter((n) => n.url.startsWith('https://shared.test/')).map((n) => n.title).sort();
+  assert.deepEqual(sharedInWorld, ['엔비디아 새 칩 발표', '오픈AI 새 모델 공개']);
+
+  // 두 탭에 같은 주소도, 문장부호만 다른 같은 제목도 없다
+  const krUrls = new Set(kr.map((n) => n.url));
+  assert.ok(!world.some((n) => krUrls.has(n.url)));
+  assert.ok(kr.some((n) => n.title === 'AI 반도체 수출 늘었다'));
+  assert.ok(!world.some((n) => n.title.startsWith('AI 반도체 수출 늘었다')), '국내 탭에 실린 것과 제목이 같은 기사는 해외 탭에서 뺀다');
+});
+
+test('국내 매체만 수집되고 GitHub도 실패해도 판은 만든다', async () => {
+  const onlyYna = async (url) => {
+    if (url === 'https://feeds.test/yna') return YNA_BODY;
+    throw new Error('HTTP 503');
+  };
+  const failingJson = async () => {
+    throw new Error('HTTP 403');
+  };
+  const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: onlyYna, fetchJson: failingJson }));
+  assert.deepEqual(latest.newsKr.items.map((n) => n.url), ['https://yna.test/1']);
+  assert.deepEqual(latest.news, []);
+});
+
+// ---------------------------------------------------------------- 라인업 별 수: 일부만 받은 경우
+
+const MANY_LINEUP = Array.from({ length: 12 }, (_, index) => `org/repo${index + 1}`); // 10개 + 2개로 나눠 묻는다
+const starsFor = (repos) => ({ items: repos.map((repo, index) => ({ full_name: repo, stargazers_count: 1000 + index })) });
+
+test('라인업 별 수 요청 중 일부가 실패해도, 이미 받은 별 수는 싣고 실패를 한 번 기록한다', async () => {
+  let asked = 0;
+  const secondFails = async (url) => {
+    if (!url.includes('repo%3A')) return fetchJson(url);
+    asked += 1;
+    if (asked === 2) throw new Error('HTTP 403');
+    return starsFor(MANY_LINEUP.slice(0, 10));
+  };
+  const { latest } = await buildEdition(base({ lineupRepos: MANY_LINEUP, fetchJson: secondFails }));
+  assert.equal(asked, 2);
+  assert.equal(Object.keys(latest.trends.lineupStars).length, 10);
+  assert.equal(latest.trends.lineupStars['org/repo1'], 1000);
+  assert.deepEqual(
+    latest.meta.sources.failed.filter((f) => f.name === 'GitHub 라인업 별 수'),
+    [{ name: 'GitHub 라인업 별 수', error: 'HTTP 403' }],
+  );
+  assert.ok(!latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
+});
+
+test('요청은 성공했는데 별 수가 오지 않은 라인업 저장소가 있으면(이름이 바뀐 경우 등) 이름을 경고로 남긴다', async () => {
+  const renamed = async (url) => {
+    if (!url.includes('repo%3A')) return fetchJson(url);
+    return { items: [{ full_name: 'tensorflow/tensorflow', stargazers_count: 200227 }, { full_name: 'meta/pytorch', stargazers_count: 106284 }] };
+  };
+  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: renamed }));
+  assert.deepEqual(latest.trends.lineupStars, { 'tensorflow/tensorflow': 200227 });
+  assert.ok(latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
+  assert.ok(latest.meta.warnings.some((w) => /라인업/.test(w) && w.includes('pytorch/pytorch')), latest.meta.warnings.join(' | '));
+});
+
+test('수집 실패 이유에 토큰처럼 보이는 글자가 섞여 있으면 가리고 남긴다(데이터 파일은 공개된다)', async () => {
+  const leaking = async (url) => {
+    if (url === 'https://feeds.test/broken') throw new Error('Headers.append: "Bearer ghp_abcdefghijklmnopqrstuvwxyz0123456789" is an invalid header value.');
+    return fetchText(url);
+  };
+  const { latest } = await buildEdition(base({ fetchText: leaking }));
+  const text = JSON.stringify(latest.meta.sources.failed);
+  assert.ok(!text.includes('ghp_abcdefghijklmnopqrstuvwxyz0123456789'), text);
+  assert.match(text, /가림/);
+});
+
+test('AI 없이: 국내 후보의 제목이 모두 해외 소식처럼 보여도 국내 탭을 비워 두지 않는다', async () => {
+  const feeds = [{ id: 'kronly', name: '국내매체', url: 'https://feeds.test/kronly', lang: 'ko', focus: 'ai', pools: ['kr'] }];
+  const body = rss([
+    { title: '구글 제미나이 새 기능 공개', link: 'https://kronly.test/1', desc: 'AI 소식.', date: 'Wed, 23 Dec 2026 23:50:00 GMT' },
+    { title: '오픈AI 새 모델 발표', link: 'https://kronly.test/2', desc: 'AI 소식.', date: 'Wed, 23 Dec 2026 23:40:00 GMT' },
+  ]);
+  const { latest } = await buildEdition(base({ feeds, fetchText: async (url) => (url === 'https://feeds.test/kronly' ? body : fetchText(url)) }));
+  assert.deepEqual(latest.newsKr.items.map((n) => n.url), ['https://kronly.test/1', 'https://kronly.test/2']);
+});
+
+test('AI가 다루지 않은 저장소에도 종류를 알 수 있으면 일반적인 흐름 그림을 붙인다', async () => {
+  const { latest } = await buildEdition(base());
+  const mcp = latest.trends.sections.flatMap((s) => s.items).find((r) => r.id === 'b/mcp-kit');
+  assert.equal(mcp.by, null);
+  assert.equal(mcp.picture.type, 'flow');
+  assert.ok(mcp.picture.steps.some((step) => /MCP/.test(step.label)), JSON.stringify(mcp.picture));
 });

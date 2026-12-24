@@ -43,4 +43,6 @@ export const FEEDS = [
   { id: 'ciokr', name: 'CIO Korea', url: 'https://www.cio.com/kr/feed/', lang: 'ko', focus: 'general', pools: ['kr'] },
   { id: 'venturesquare', name: '벤처스퀘어', url: 'https://www.venturesquare.net/feed', lang: 'ko', focus: 'general', pools: ['kr'] },
   { id: 'platum', name: '플래텀', url: 'https://platum.kr/feed', lang: 'ko', focus: 'general', pools: ['kr'] },
+  // 보안 전문 매체: AI를 악용한 해킹·사기, AI 서비스의 보안 사고처럼 "AI 때문에 입은 피해" 소식이 여기에 먼저 실린다
+  { id: 'dailysecu', name: '데일리시큐', url: 'https://www.dailysecu.com/rss/allArticle.xml', lang: 'ko', tz: '+09:00', focus: 'general', pools: ['kr'] },
 ];

@@ -19,7 +19,11 @@ import {
   buildSearchIndex,
   search,
   outsideLinks,
-} from '../app/js/view.js';
+  showsEdition,
+  guessLang,
+  screenFor,
+  allConcepts,
+} from '../app/src/view.js';
 
 // ---------- safeUrl ----------
 
@@ -313,8 +317,9 @@ test('pickBasics: 날짜가 하루 지날 때마다 다음 주제로 넘어가�
 const LINEUP = [
   { repo: 'pytorch/pytorch', name: 'PyTorch', year: 2016 },
   { repo: 'tensorflow/tensorflow', name: 'TensorFlow', year: 2015 },
-  { repo: 'ollama/ollama', name: 'Ollama', year: 2023 },
+  // 같은 해에서는 별이 적은 것을 먼저 적어 둔다(정렬이 빠지면 테스트가 알아채도록)
   { repo: 'ggml-org/llama.cpp', name: 'llama.cpp', year: 2023 },
+  { repo: 'ollama/ollama', name: 'Ollama', year: 2023 },
 ];
 
 test('lineupByYear: 옛것부터 연도별로 묶고, 같은 해는 별이 많은 순으로 놓는다', () => {
@@ -329,9 +334,10 @@ test('lineupByYear: 옛것부터 연도별로 묶고, 같은 해는 별이 많�
   );
 });
 
-test('lineupByYear: 별 수를 못 받은 날에도 목록은 나온다(별 수 칸만 비움)', () => {
+test('lineupByYear: 별 수를 못 받은 날에도 목록은 나온다(별 수 칸만 비움, 적어 둔 순서 그대로)', () => {
   const groups = lineupByYear(LINEUP, undefined);
   assert.deepEqual(groups.map((group) => group.year), [2015, 2016, 2023]);
+  assert.deepEqual(groups[2].items.map((item) => item.name), ['llama.cpp', 'Ollama']);
   assert.equal(groups[0].items[0].starsText, null);
   assert.equal(groups[0].items[0].url, 'https://github.com/tensorflow/tensorflow');
 });
@@ -373,6 +379,10 @@ test('search: 결과를 종류별로 묶어 정해진 순서로 돌려준다', (
   assert.equal(groupOf(result, 'trend').items[0].url, 'https://github.com/a/term-cli');
 });
 
+test('search: 기초 과정의 장은 화면에서 부르는 이름("기초 과정")으로 묶는다', () => {
+  assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').label, '기초 과정');
+});
+
 test('search: 상식, 학습 장, 국내 뉴스, 라인업도 찾는다', () => {
   assert.equal(groupOf(search(INDEX, '글자 명령'), 'fact').items[0].item.id, 'f-d01-1');
   assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').items[0].href, '#/study/ch8');
@@ -385,6 +395,53 @@ test('search: 이름이 정확히 맞는 용어를 설명에만 나오는 용어
   assert.deepEqual(groupOf(result, 'term').items.map((entry) => entry.item.id), ['api']);
   const loose = search(INDEX, '명령');
   assert.equal(groupOf(loose, 'term').items[0].item.id, 'cli');
+});
+
+// 설명에만 "토큰"이 나오는 용어 8개 뒤에, 이름이 "토큰"인 용어를 맨 끝에 둔 목록
+const term = (id, name, explain) => ({ id, term: name, full: '', reading: '', aliases: [], oneLine: '한 줄.', explain, example: '예.' });
+const CROWDED = buildSearchIndex({
+  sets: [
+    {
+      id: 'x',
+      theme: 't',
+      terms: [
+        ...['가', '나', '다', '라', '마', '바', '사', '아'].map((name, i) => term(`m${i}`, `${name}용어`, '토큰을 세는 방법과 관련이 있습니다.')),
+        term('token', '토큰', '모델이 글을 다루는 단위입니다.'),
+      ],
+      facts: [],
+    },
+  ],
+});
+
+test('search: 맞는 것이 많아도 이름이 맞는 항목이 맨 앞에 오고, 한 묶음에는 6건까지만 보이되 전체 건수를 알려 준다', () => {
+  const result = search(CROWDED, '토큰');
+  const terms = groupOf(result, 'term');
+  assert.equal(terms.items[0].item.id, 'token', '목록의 맨 끝에 있어도 이름이 맞으면 첫째로 온다');
+  assert.equal(terms.items.length, 6);
+  assert.equal(terms.total, 9);
+  assert.equal(result.total, 9);
+});
+
+test('search: 전체 건수는 묶음들의 건수를 더한 값이다', () => {
+  const result = search(INDEX, 'CLI');
+  assert.deepEqual(result.groups.map((group) => group.total), [1, 1, 1]);
+  assert.equal(result.total, 3);
+  assert.equal(search(INDEX, '없는말없는말').total, 0);
+});
+
+test('search: 검색어가 너무 짧아 찾지 않았으면 그 사실을 알려 준다(문장부호를 빼고 영문 한 글자만 남는 C++, C# 포함)', () => {
+  for (const query of ['a', 'C', 'C++', 'C#', ' x ']) {
+    const result = search(INDEX, query);
+    assert.equal(result.tooShort, true, query);
+    assert.deepEqual(result.groups, []);
+  }
+  for (const query of ['', 'CLI', '없는말없는말', '칩']) assert.equal(search(INDEX, query).tooShort, false, JSON.stringify(query));
+});
+
+test('search: 한 글자 다른 용어를 권하는 것은 짧은 영문 검색어(6자까지)뿐이다', () => {
+  const index = buildSearchIndex({ sets: [{ id: 'x', theme: 't', terms: [term('a', 'chatbots', '설명.'), term('b', 'tokens', '설명.')], facts: [] }] });
+  assert.deepEqual(search(index, 'tokenz').suggestions, ['tokens']); // 6자
+  assert.deepEqual(search(index, 'chatbotz').suggestions, []); // 8자: 긴 말은 오타보다 다른 낱말일 가능성이 크다
 });
 
 test('search: 오타로 보이는 짧은 영문 검색어에는 한 글자 다른 용어를 권한다(CPI → CLI, API, CPU)', () => {
@@ -404,9 +461,12 @@ test('search: 빈 검색어, 너무 짧은 영문 한 글자, 없는 말은 결�
   }
 });
 
-test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜브는 조회수순, GitHub는 별순)', () => {
+test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜브는 인기순, GitHub는 별순)', () => {
   const links = outsideLinks('MCP 서버');
   assert.deepEqual(links.map((link) => link.id), ['youtube', 'github', 'google', 'naver']);
+  // 유튜브의 정렬은 정확한 조회수 순서가 아니므로 "조회수순"이라고 약속하지 않는다
+  assert.doesNotMatch(links[0].label, /조회수 ?순|조회수 많은/);
+  assert.match(links[0].label, /인기/);
   const byId = Object.fromEntries(links.map((link) => [link.id, link.url]));
   assert.equal(byId.youtube, 'https://www.youtube.com/results?search_query=AI%20MCP%20%EC%84%9C%EB%B2%84&sp=CAMSAhAB');
   assert.equal(byId.github, 'https://github.com/search?q=MCP%20%EC%84%9C%EB%B2%84&type=repositories&s=stars&o=desc');
@@ -454,4 +514,162 @@ test('checkEdition: 화면을 그리는 데 꼭 필요한 부분이 빠졌으면
   assert.match(checkEdition({ ...EDITION, date: undefined }), /날짜/);
   assert.match(checkEdition(null), /형식/);
   assert.match(checkEdition('<!doctype html>'), /형식/);
+});
+
+// ---------- showsEdition, guessLang ----------
+
+test('showsEdition: 기초 과정 목록과 각 장은 받아 온 판과 무관한 화면이다(새 판이 와도 다시 그릴 필요가 없다)', () => {
+  assert.equal(showsEdition(parseRoute('#/study/ch3')), false);
+  assert.equal(showsEdition(parseRoute('#/study/course')), false);
+  for (const hash of ['', '#/kr', '#/world', '#/trends', '#/trends/lineup', '#/study', '#/search?q=API', '#/about']) {
+    assert.equal(showsEdition(parseRoute(hash)), true, hash);
+  }
+});
+
+test('guessLang: 번역되지 않은 글의 언어를 글자로 어림잡는다(한국어면 페이지 기본값이라 null)', () => {
+  assert.equal(guessLang('A local-first macOS computer-use agent'), 'en');
+  assert.equal(guessLang('AI渗透 是面向授权资产的 Web 安全评估工具包'), 'zh');
+  assert.equal(guessLang('ローカルで動くエージェント'), 'ja');
+  assert.equal(guessLang('日本語の説明とkana なし漢字'), 'ja');
+  assert.equal(guessLang('맥에서 돌아가는 에이전트 (macOS agent)'), null);
+  assert.equal(guessLang(''), 'en');
+});
+
+// ---------- 검색: 영문은 낱말의 첫머리에서만, 개념도 찾기, 언어 표시
+
+const NEWS_INDEX = buildSearchIndex({
+  latest: {
+    news: [
+      { title: 'Sam Altman proposes a new federal government agency', titleKo: null, snippet: 'Small, Gemma-sized models help.', url: 'https://example.com/a', source: 'X', lang: 'en' },
+      { title: 'LG솔루션, AI 악용한 해킹 피해', titleKo: null, snippet: '', url: 'https://example.com/b', source: 'Y', lang: 'ko' },
+      { title: '챗GPT로 과제하는 대학생', titleKo: null, snippet: 'AI agents are everywhere', url: 'https://example.com/c', source: 'Z', lang: 'ko' },
+    ],
+    trends: { sections: [{ id: 'new', items: [{ id: 'x/y', name: 'x/y', description: 'A local-first agent', summaryKo: null, url: 'https://github.com/x/y' }] }] },
+  },
+});
+const urlsFor = (query) => search(NEWS_INDEX, query).groups.flatMap((group) => group.items.map((entry) => entry.url));
+
+test('search: 영문·숫자 검색어는 낱말의 첫머리에서만 찾는다("LG"가 "federal government"나 "Small, Gemma"에 걸리지 않는다)', () => {
+  assert.deepEqual(urlsFor('LG'), ['https://example.com/b']);
+  assert.deepEqual(urlsFor('lg'), ['https://example.com/b']);
+  assert.deepEqual(urlsFor('gent'), [], '낱말의 중간은 찾지 않는다');
+});
+
+test('search: 한글 뒤에 붙은 영문도 낱말의 첫머리로 보고, 낱말의 앞부분만 넣어도 찾는다', () => {
+  assert.deepEqual(urlsFor('gpt'), ['https://example.com/c']); // "챗GPT"
+  assert.deepEqual(urlsFor('agent').sort(), ['https://example.com/c', 'https://github.com/x/y']); // "agents", "agent"
+  assert.deepEqual(urlsFor('federal government'), ['https://example.com/a']); // 여러 낱말
+  assert.deepEqual(urlsFor('local first'), ['https://github.com/x/y']); // "local-first"
+});
+
+test('search: 한글 검색어는 예전처럼 글의 어디에 있든 찾는다', () => {
+  assert.deepEqual(urlsFor('해킹'), ['https://example.com/b']);
+  assert.deepEqual(urlsFor('과제'), ['https://example.com/c']);
+});
+
+test('buildSearchIndex: 번역되지 않은 제목·설명에는 언어를 적어 둔다(화면 낭독기가 맞는 발음으로 읽게)', () => {
+  const byUrl = Object.fromEntries(NEWS_INDEX.map((entry) => [entry.url, entry]));
+  assert.equal(byUrl['https://example.com/a'].lang, 'en');
+  assert.equal(byUrl['https://example.com/b'].lang ?? null, null);
+  assert.equal(byUrl['https://github.com/x/y'].subLang, 'en');
+});
+
+test('search: 오늘의 개념과 지난 개념도 찾는다', () => {
+  const index = buildSearchIndex({
+    concepts: [
+      { date: '2026-12-24', term: 'AI 에이전트(AI Agent)', oneLine: '목표를 위해 행동을 고르는 AI.', body: ['도구를 씁니다.'], analogy: '비서와 같습니다.' },
+      { date: '2026-12-20', term: '양자화', oneLine: '숫자의 정밀도를 낮춥니다.', body: ['모델이 작아집니다.'] },
+    ],
+  });
+  const found = groupOf(search(index, 'AI 에이전트(AI Agent)'), 'concept');
+  assert.equal(found.label, '오늘의 개념 · 지난 개념');
+  assert.equal(found.items[0].item.date, '2026-12-24');
+  assert.equal(groupOf(search(index, '정밀도'), 'concept').items[0].item.term, '양자화');
+  assert.equal(groupOf(search(index, 'agent'), 'concept').items[0].item.date, '2026-12-24');
+});
+
+test('search: 묶음의 순서는 용어, 상식, 개념, 기초 과정, 국내, 해외, 트렌드, 라인업이다', () => {
+  const index = buildSearchIndex({
+    sets: SETS,
+    chapters: [{ id: 'ch1', title: '명령을 내리는 법', summary: '명령.', sections: [] }],
+    lineup: [{ repo: 'a/b', name: '명령 도구', year: 2020, summary: '명령.', use: '명령.' }],
+    concepts: [{ date: '2026-12-24', term: '명령어', oneLine: '명령.', body: [] }],
+    latest: {
+      news: [{ title: '명령 소식', url: 'https://example.com/w', source: 'W' }],
+      newsKr: { items: [{ title: '명령 국내 소식', url: 'https://example.com/k', source: 'K' }] },
+      trends: { sections: [{ id: 'new', items: [{ id: 'q/명령', name: 'q/명령', description: '명령', url: 'https://github.com/q/x' }] }] },
+    },
+  });
+  assert.deepEqual(search(index, '명령').groups.map((group) => group.kind), ['term', 'fact', 'concept', 'chapter', 'kr', 'world', 'trend', 'lineup']);
+});
+
+// ---------- 검토에서 나온 것들 ----------
+
+test('parseRoute: 주소로 들어온 검색어는 검색창과 같은 길이(60자)까지만 받는다(아주 긴 검색어가 앱을 멈추지 않게)', () => {
+  const long = parseRoute('#/search?q=' + 'a'.repeat(5000));
+  assert.equal(long.query.length, 60);
+  assert.doesNotThrow(() => search(INDEX, long.query));
+  assert.doesNotThrow(() => search(INDEX, 'a'.repeat(5000)), '검색 함수 자체도 긴 입력에 멈추지 않는다');
+});
+
+test('search: 영문으로 시작해 한글이 붙은 검색어도 낱말의 첫머리에서만 찾는다("AI의"가 "OpenAI의"에 걸리지 않는다)', () => {
+  const index = buildSearchIndex({
+    lineup: [
+      { repo: 'o/whisper', name: 'Whisper', year: 2022, summary: 'OpenAI의 음성 인식 모델.', use: '받아쓰기.' },
+      { repo: 'p/q', name: 'Tool', year: 2023, summary: '요즘 AI의 힘을 보여 준다. API는 쉽다.', use: '써 본다.' },
+    ],
+  });
+  const names = (query) => search(index, query).groups.flatMap((group) => group.items.map((entry) => entry.title));
+  assert.deepEqual(names('AI의'), ['Tool']);
+  assert.deepEqual(names('PI는'), []);
+  assert.deepEqual(names('API는'), ['Tool']);
+  assert.deepEqual(names('음성 인식'), ['Whisper'], '한글로 시작하는 검색어는 글의 어디에 있든 찾는다');
+});
+
+const NO_EDITION = [
+  { loading: true, hasEdition: false },
+  { loading: false, hasEdition: false },
+];
+
+test('screenFor: 받아 온 판이 없어도(받는 중이든 받지 못했든) 앱에 들어 있는 내용은 보여 준다', () => {
+  for (const data of NO_EDITION) {
+    assert.equal(screenFor(parseRoute('#/study'), data), 'study');
+    assert.equal(screenFor(parseRoute('#/study/course'), data), 'study');
+    assert.equal(screenFor(parseRoute('#/study/ch3'), data), 'chapter');
+    assert.equal(screenFor(parseRoute('#/trends/lineup'), data), 'lineup');
+    assert.equal(screenFor(parseRoute('#/about'), data), 'about');
+    assert.equal(screenFor(parseRoute('#/search?q=API'), data), 'search');
+  }
+});
+
+test('screenFor: 판이 있어야 하는 화면은 받는 중이면 자리 표시를, 받지 못했으면 오류 안내를 보인다', () => {
+  for (const hash of ['', '#/kr', '#/world', '#/trends']) assert.equal(screenFor(parseRoute(hash), NO_EDITION[0]), 'loading', hash);
+  for (const hash of ['', '#/kr', '#/world']) assert.equal(screenFor(parseRoute(hash), NO_EDITION[1]), 'error', hash);
+  // 트렌드 탭은 오류 안내와 함께 "꾸준히 쓰는 것"으로 가는 길을 남긴다
+  assert.equal(screenFor(parseRoute('#/trends'), NO_EDITION[1]), 'trends-error');
+});
+
+test('screenFor: 판을 받았으면 탭대로 보인다(이미 보여 주던 판이 있으면 다시 받는 중에도 그대로)', () => {
+  for (const data of [{ loading: false, hasEdition: true }, { loading: true, hasEdition: true }]) {
+    assert.equal(screenFor(parseRoute('#/kr'), data), 'news');
+    assert.equal(screenFor(parseRoute('#/world'), data), 'news');
+    assert.equal(screenFor(parseRoute('#/trends'), data), 'trends');
+    assert.equal(screenFor(parseRoute('#/trends/lineup'), data), 'lineup');
+    assert.equal(screenFor(parseRoute('#/study'), data), 'study');
+  }
+});
+
+test('allConcepts: 오늘의 개념과 지난 개념을 날짜가 겹치지 않게 새것부터 모은다', () => {
+  const today = { date: '2026-12-24', term: '오늘' };
+  const list = [{ date: '2026-12-24', term: '오늘(목록에 든 것)' }, { date: '2026-12-20', term: '지난' }];
+  assert.deepEqual(allConcepts({ date: '2026-12-24', concept: today }, list).map((c) => c.term), ['오늘', '지난']);
+  assert.deepEqual(allConcepts(null, list).map((c) => c.term), ['오늘(목록에 든 것)', '지난'], '판이 없으면 목록만');
+  // 개념에 날짜가 없으면 판의 날짜로 견준다
+  assert.deepEqual(allConcepts({ date: '2026-12-24', concept: { term: '오늘' } }, list).map((c) => c.term), ['오늘', '지난']);
+});
+
+test('allConcepts: 목록이 깨져 있어도(목록이 아님, 빈 칸) 멈추지 않는다', () => {
+  assert.deepEqual(allConcepts(null, null), []);
+  assert.deepEqual(allConcepts(null, { not: 'a list' }), []);
+  assert.deepEqual(allConcepts(null, [null, 'x', { date: '2026-12-20', term: '지난' }]).map((c) => c.term), ['지난']);
 });

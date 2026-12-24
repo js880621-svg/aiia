@@ -6,15 +6,8 @@
 // provider가 던지는 오류에 unavailable: true가 붙어 있으면 "이번 실행에서는 아예 못 쓴다"는 뜻이다
 // (키 없음, 키 만료, 없는 모델 이름). 그런 AI는 한 번만 경고하고 다시 부르지 않는다.
 
-// 경고는 공개되는 데이터 파일(latest.json)에 실린다. API 회사의 오류 문구에는 키의 일부가
-// 섞여 올 수 있으므로("Incorrect API key provided: sk-proj-…"), 키처럼 보이는 글자는 가린다.
-const SECRET_LIKE = /\b(?:sk-[A-Za-z0-9_\-*.]+|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g;
-
-const describe = (err) =>
-  String(err?.message ?? err)
-    .replace(SECRET_LIKE, '(가림)')
-    .replace(/\s+/g, ' ')
-    .slice(0, 240);
+// 경고는 공개되는 데이터 파일(latest.json)에 실리므로, 키처럼 보이는 글자는 가리고 남긴다(redact.mjs).
+import { briefError as describe } from './redact.mjs';
 
 export function createLlm(providers = {}) {
   const warnings = [];

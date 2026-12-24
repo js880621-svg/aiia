@@ -20,8 +20,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="module" src="./js/main.js"></script>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/main.js"></script>
   </head>
   <body>
     <header class="masthead">
@@ -36,7 +36,7 @@
         </p>
         <a class="about-link" href="#/about">소개</a>
       </div>
-      <!-- 검색어는 어디로도 보내지 않는다. 앱 안의 내용에서만, 이 기기 안에서 찾는다(js/view.js). -->
+      <!-- 검색어는 어디로도 보내지 않는다. 앱 안의 내용에서만, 이 기기 안에서 찾는다(src/view.js). -->
       <form class="search" id="search-form" role="search" aria-label="AIIA 안에서 찾기">
         <label class="sr-only" for="search-input">검색어</label>
         <input
@@ -57,6 +57,8 @@
     </header>
 
     <main id="main" tabindex="-1">
+      <!-- 스크립트가 끝내 돌지 않을 때만(몇 초 뒤에) 보이는 안내. 평소에는 src/main.js가 그보다 먼저 이 자리를 화면으로 바꾼다. -->
+      <p class="boot-note">앱을 불러오지 못하고 있습니다. 인터넷 연결을 확인한 뒤 <a href="./">다시 열어</a> 주세요.</p>
       <noscript>
         <div class="notice">
           <h2>자바스크립트가 꺼져 있습니다</h2>
@@ -65,7 +67,7 @@
       </noscript>
     </main>
 
-    <!-- 아이콘은 js/main.js가 data-icon 이름으로 그려 넣는다(js/icons.js). -->
+    <!-- 아이콘은 src/main.js가 data-icon 이름으로 그려 넣는다(src/icons.js). -->
     <nav class="tabbar" aria-label="주 메뉴">
       <a href="#/kr" data-tab="kr" data-icon="news"><span>국내 뉴스</span></a>
       <a href="#/world" data-tab="world" data-icon="globe"><span>해외 뉴스</span></a>

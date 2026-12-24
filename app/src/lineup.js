@@ -1,13 +1,24 @@
 // "예전부터 지금까지 많이 쓰는 것": 오래 널리 쓰여 온 AI 도구를 공개 연도 순으로 고른 목록.
 // 목록과 설명은 손으로 쓴 고정 내용이고, 별 수만 업데이트 작업이 매일 GitHub에서 받아 온다
-// (latest.json의 trends.lineupStars). 저장소 이름과 공개 연도는 2026-12-24에 GitHub에서 확인했다.
+// (latest.json의 trends.lineupStars). 저장소 이름은 2026-12-24에 GitHub에서 확인했다.
 //
-// 항목: { repo(소유자/이름), name(보여 줄 이름), year(공개 연도), kind(종류), summary, use, picture }
+// 항목: { repo(소유자/이름), name(보여 줄 이름), year(처음 공개된 해), kind(종류), summary, use, picture }
+// year는 그 프로젝트가 세상에 처음 공개된 해다. GitHub 저장소를 만든 해와 다를 수 있다
+// (OpenCV는 2000년에 공개됐고 GitHub 저장소는 2012년에 만들어졌다).
 // 글자 수와 그림 규칙은 test/content.test.mjs가 검사한다.
 
 const flow = (...steps) => ({ type: 'flow', steps: steps.map(([icon, label]) => ({ icon, label })) });
 
 export const LINEUP = [
+  {
+    repo: 'opencv/opencv',
+    name: 'OpenCV',
+    year: 2000,
+    kind: '라이브러리',
+    summary: '사진과 영상을 컴퓨터가 분석하게 해 주는 대표적인 영상 처리 라이브러리입니다.',
+    use: '얼굴 찾기나 물체 추적처럼 화면을 분석하는 프로그램을 만들 때 씁니다.',
+    picture: flow(['image', '사진·영상'], ['eye', '특징 찾기'], ['list', '분석 결과']),
+  },
   {
     repo: 'scikit-learn/scikit-learn',
     name: 'scikit-learn',
@@ -16,15 +27,6 @@ export const LINEUP = [
     summary: '분류와 예측 같은 전통적인 머신러닝을 파이썬으로 쉽게 해 보는 라이브러리입니다.',
     use: '표로 된 자료로 예측 모델을 처음 만들어 볼 때 씁니다.',
     picture: flow(['table', '표로 된 자료'], ['gear', '패턴 학습'], ['target', '예측 결과']),
-  },
-  {
-    repo: 'opencv/opencv',
-    name: 'OpenCV',
-    year: 2012,
-    kind: '라이브러리',
-    summary: '사진과 영상을 컴퓨터가 분석하게 해 주는 대표적인 영상 처리 라이브러리입니다.',
-    use: '얼굴 찾기나 물체 추적처럼 화면을 분석하는 프로그램을 만들 때 씁니다.',
-    picture: flow(['image', '사진·영상'], ['eye', '특징 찾기'], ['list', '분석 결과']),
   },
   {
     repo: 'tensorflow/tensorflow',

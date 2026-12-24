@@ -8,6 +8,7 @@ import {
   classifyRepo,
   selectTrends,
   cleanReadme,
+  categoryPicture,
 } from '../updater/github.mjs';
 
 const NOW = new Date('2026-12-24T12:00:00.000Z');
@@ -163,4 +164,33 @@ pip install bob
 test('cleanReadme: 너무 길면 한도에서 자른다', () => {
   const result = cleanReadme('가'.repeat(50), 10);
   assert.equal(result, `${'가'.repeat(9)}…`);
+});
+
+// ---------- 욕설이 든 이름, 종류별 일반 그림
+
+test('isJunkRepo: 이름이나 설명에 욕설이 든 저장소는 걸러 낸다', () => {
+  for (const name of ['gary23w/f-ck_data_brokers', 'x/fuck-ads', 'x/f*ck-tracking']) {
+    assert.equal(isJunkRepo(normalizeRepo(apiRepo({ full_name: name }), NOW)), true, name);
+  }
+});
+
+test('categoryPicture: 종류(MCP, 에이전트, 플러그인·스킬)를 알 수 있으면 규칙에 맞는 일반 흐름 그림을 준다', async () => {
+  const { ICON_NAMES } = await import('../app/src/icons.js');
+  const { checkPicture } = await import('../app/src/picture.js');
+  const repo = (over) => normalizeRepo(apiRepo(over), NOW);
+  const cases = [
+    [repo({ full_name: 'b/kit', description: 'MCP server toolkit', topics: [] }), /MCP/],
+    [repo({ full_name: 'a/fast', description: 'An agent runtime', topics: [] }), /계획|실행/],
+    [repo({ full_name: 'c/tools', description: 'Claude Code plugin pack', topics: [] }), /기능/],
+  ];
+  for (const [item, expected] of cases) {
+    const picture = categoryPicture(item);
+    assert.equal(checkPicture(picture, ICON_NAMES), null, JSON.stringify(picture));
+    assert.ok(picture.steps.some((step) => expected.test(step.label)), `${item.id}: ${JSON.stringify(picture.steps)}`);
+    assert.ok(picture.caption, '일반적인 그림임을 밝히는 설명이 있어야 한다');
+  }
+});
+
+test('categoryPicture: 종류를 알 수 없으면 그림을 만들지 않는다(틀린 그림보다 없는 편이 낫다)', () => {
+  assert.equal(categoryPicture(normalizeRepo(apiRepo({ full_name: 'd/notes', description: 'Notes on training small models', topics: [] }), NOW)), null);
 });

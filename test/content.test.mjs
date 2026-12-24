@@ -2,7 +2,7 @@
 // (정답 번호가 보기 범위를 벗어나면 퀴즈가 어떤 보기를 골라도 오답이 된다.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAPTERS } from '../app/js/curriculum.js';
+import { CHAPTERS } from '../app/src/curriculum.js';
 import { GLOSSARY } from '../updater/glossary.mjs';
 import { FEEDS } from '../updater/config.mjs';
 
@@ -78,9 +78,9 @@ test('피드 목록: 피드마다 어느 탭(해외/국내)의 후보인지 정�
 
 // ---------- 기초 용어·상식 묶음 (학습 탭에 날마다 한 묶음씩 나온다) ----------
 
-import { BASIC_SETS } from '../app/js/basics.js';
-import { ICON_NAMES } from '../app/js/icons.js';
-import { checkPicture } from '../app/js/picture.js';
+import { BASIC_SETS } from '../app/src/basics.js';
+import { ICON_NAMES } from '../app/src/icons.js';
+import { checkPicture } from '../app/src/picture.js';
 
 const chars = (text) => Array.from(text).length;
 
@@ -138,7 +138,7 @@ test('기초 묶음: 모든 항목에 규칙에 맞는 그림이 있고, 주제�
 
 // ---------- 라인업 (예전부터 지금까지 많이 쓰는 것) ----------
 
-import { LINEUP } from '../app/js/lineup.js';
+import { LINEUP } from '../app/src/lineup.js';
 
 test('라인업: 저장소가 겹치지 않고, 옛것부터 연도 순으로 적혀 있다', () => {
   const repos = LINEUP.map((entry) => entry.repo);
@@ -146,7 +146,11 @@ test('라인업: 저장소가 겹치지 않고, 옛것부터 연도 순으로 �
   assert.ok(repos.every((repo) => /^[\w.-]+\/[\w.-]+$/.test(repo)), '저장소 이름 형태');
   const years = LINEUP.map((entry) => entry.year);
   assert.deepEqual(years, [...years].sort((a, b) => a - b));
-  assert.ok(years.every((year) => Number.isInteger(year) && year >= 2005 && year <= 2030));
+  // 연도는 프로젝트가 처음 공개된 해다(GitHub 저장소를 만든 해가 아니다). OpenCV처럼 GitHub보다 오래된 것도 있다.
+  assert.ok(years.every((year) => Number.isInteger(year) && year >= 1990 && year <= 2030));
+  const yearOf = (repo) => LINEUP.find((entry) => entry.repo === repo).year;
+  assert.equal(yearOf('opencv/opencv'), 2000, 'OpenCV는 2000년에 처음 공개됐다(GitHub 저장소는 2012년에 만들어졌다)');
+  assert.ok(yearOf('opencv/opencv') < yearOf('scikit-learn/scikit-learn'));
 });
 
 test('라인업: 항목마다 이름·종류·설명·쓰임새와 규칙에 맞는 그림이 있다', () => {
@@ -157,4 +161,44 @@ test('라인업: 항목마다 이름·종류·설명·쓰임새와 규칙에 맞
     assert.ok(filled(entry.use) && chars(entry.use) <= 70, `${where}: 쓰임새 ${chars(entry.use)}자`);
     assert.equal(checkPicture(entry.picture, ICON_NAMES), null, `${where}: ${JSON.stringify(entry.picture)}`);
   }
+});
+
+// ---------- 실제 내용으로 검색해 보기 ----------
+
+import { buildSearchIndex, search } from '../app/src/view.js';
+
+const CONTENT_INDEX = buildSearchIndex({ sets: BASIC_SETS, chapters: CHAPTERS, lineup: LINEUP, latest: null });
+const firstTerm = (query) => search(CONTENT_INDEX, query).groups.find((group) => group.kind === 'term')?.items[0].item.term;
+
+test('약어는 한글로 어떻게 적어 찾아도 나온다(C를 "씨"로 적든 "시"로 적든)', () => {
+  for (const [query, expected] of [
+    ['엠씨피', 'MCP'],
+    ['엠시피', 'MCP'],
+    ['씨피유', 'CPU'],
+    ['시피유', 'CPU'],
+    ['씨엘아이', 'CLI'],
+    ['시엘아이', 'CLI'],
+  ]) {
+    assert.equal(firstTerm(query), expected, query);
+  }
+});
+
+test('약어의 한글 읽기는 한 가지 방식으로 적는다(C는 "씨")', () => {
+  const readings = BASIC_SETS.flatMap((set) => set.terms).filter((term) => /^[A-Z]+$/.test(term.term) && term.term.includes('C'));
+  assert.ok(readings.length >= 3);
+  for (const term of readings) assert.ok(term.reading.includes('씨'), `${term.term}: ${term.reading}`);
+});
+
+test('상식과 용어의 id·제목이 서로 겹치지 않는다', () => {
+  const facts = BASIC_SETS.flatMap((set) => set.facts);
+  const terms = BASIC_SETS.flatMap((set) => set.terms);
+  for (const list of [facts.map((fact) => fact.id), facts.map((fact) => fact.title), terms.map((term) => term.id), terms.map((term) => term.term)]) {
+    assert.equal(new Set(list).size, list.length, list.filter((value, index) => list.indexOf(value) !== index).join(', '));
+  }
+});
+
+test('프롬프트 인젝션은 숨겨 둔 지시뿐 아니라 직접 입력하는 경우도 함께 설명한다', () => {
+  const term = BASIC_SETS.flatMap((set) => set.terms).find((item) => item.id === 'prompt-injection');
+  assert.match(term.explain, /직접/);
+  assert.match(term.explain, /숨/);
 });

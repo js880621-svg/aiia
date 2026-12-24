@@ -239,6 +239,13 @@ test('krNewsTask.validate: 후보에 없는 id·중복·빈 요약은 버리고,
   ]);
 });
 
+test('krNewsTask.validate: 기준에 맞는 기사가 하나뿐이면 하나만 골라도 받아들인다("적으면 적게 골라도 된다"고 시켰으므로)', () => {
+  const many = Array.from({ length: 6 }, (_, index) => ({ ...KR_CANDIDATES[0], id: `k${index + 1}`, url: `https://example.com/k${index + 1}` }));
+  const result = krNewsTask(many, { date: '2026-12-24' }).validate({ briefing: ['한 줄.'], picks: [pick('k3', { tag: '생활' })] });
+  assert.deepEqual(result.picks.map((p) => p.id), ['k3']);
+  assert.throws(() => krNewsTask(many, { date: '2026-12-24' }).validate({ briefing: [], picks: [] }), /뉴스 선택/);
+});
+
 test('krNewsTask.validate: 쓸 수 있는 선택이 너무 적으면 오류(다른 AI에게 넘기기 위해)', () => {
   const { validate } = krNewsTask(KR_CANDIDATES, { date: '2026-12-24' });
   assert.throws(() => validate({ briefing: [], picks: [krPick('k9')] }), /뉴스/);
@@ -329,17 +336,33 @@ test('applyTrends: AI가 그린 흐름 그림을 저장소에 붙인다', () => 
 });
 
 test('trendsTask: 그림에 쓸 아이콘은 앱에 있는 것만 고르게 한다', async () => {
-  const { ICON_NAMES } = await import('../app/js/icons.js');
+  const { ICON_NAMES } = await import('../app/src/icons.js');
   const { schema } = trendsTask(REPOS);
   const icons = schema.properties.items.items.properties.picture.properties.steps.items.properties.icon.enum;
   assert.ok(icons.length >= 30);
   assert.ok(icons.every((name) => ICON_NAMES.includes(name)));
 });
 
-test('plainTrends: AI 없이도 같은 형태로 싣는다', () => {
+test('trendsTask: 화면 조작용 아이콘(화살표, 닫기 등)은 그림에 쓰지 못하게 한다', () => {
+  const offered = trendsTask(REPOS).schema.properties.items.items.properties.picture.properties.steps.items.properties.icon.enum;
+  for (const name of ['external', 'right', 'left', 'down', 'arrow', 'loop', 'info', 'check', 'cross']) {
+    assert.ok(!offered.includes(name), `${name}은 그림용 아이콘이 아니다`);
+  }
+  assert.ok(offered.includes('agent') && offered.includes('model'));
+});
+
+test('plainTrends: AI 없이도 같은 형태로 싣는다(소개 칸은 null, 그림은 종류를 알 때만 일반 그림)', () => {
   const result = plainTrends(SECTIONS);
-  assert.deepEqual(result[1].items[0], { ...repo('b/mcp'), summaryKo: null, useKo: null, tag: null, picture: null, by: null });
   assert.deepEqual(result.map((s) => s.id), ['new', 'tools']);
+
+  // 이름만으로는 종류를 알 수 없는 저장소: 그림 없음
+  assert.deepEqual(result[0].items[0], { ...repo('a/one'), summaryKo: null, useKo: null, tag: null, picture: null, by: null });
+
+  // 이름에 mcp가 있는 저장소: MCP의 일반적인 흐름 그림
+  const { picture, ...rest } = result[1].items[0];
+  assert.deepEqual(rest, { ...repo('b/mcp'), summaryKo: null, useKo: null, tag: null, by: null });
+  assert.equal(picture.type, 'flow');
+  assert.ok(picture.steps.some((step) => /MCP/.test(step.label)));
 });
 
 // ---------- 오늘의 개념 ----------
@@ -437,4 +460,27 @@ test('과제 이름은 영문·숫자·밑줄·붙임표만 쓴다(구조화 출
   ];
   for (const name of names) assert.match(name, /^[a-zA-Z0-9_-]{1,64}$/);
   assert.equal(new Set(names).size, names.length, '이름이 서로 달라야 경고에서 구분된다');
+});
+
+test('지시문은 "공부" 대신 "학습"이라는 말을 쓰고, AI에게도 그렇게 쓰라고 시킨다', () => {
+  const tasks = [newsTask(CANDIDATES, { date: '2026-12-24' }), krNewsTask(KR_CANDIDATES, { date: '2026-12-24' }), trendsTask(REPOS), conceptTask(conceptInput())];
+  for (const task of tasks) {
+    assert.match(task.system, /'공부'[^.]*'학습'/, `${task.name}: 낱말 규칙`);
+    assert.doesNotMatch(task.system.replace(/'공부'/g, '') + task.user, /공부/, `${task.name}: 지시문 본문`);
+  }
+});
+
+test('trendsTask: 토픽에 mcp 같은 말이 있어도 AI와 관련된 기능이 보이지 않으면 건너뛰라고 시킨다', () => {
+  assert.match(trendsTask(REPOS).user, /토픽[^.]*(mcp|MCP)[^.]*(설명|README)[^.]*true/s);
+});
+
+test('applyTrends: AI가 그림을 못 그렸거나 그 저장소를 빼먹었으면 종류별 일반 그림을 대신 붙인다', () => {
+  const sections = [{ id: 'tools', label: '도구', items: [repo('b/mcp-kit', { description: 'MCP server toolkit' }), repo('c/agent-x', { description: 'An agent runtime' })] }];
+  const data = { items: [{ id: 'b/mcp-kit', skip: false, summaryKo: 'MCP 도구 모음.', useKo: '', tag: 'MCP', picture: null }] };
+  const [section] = applyTrends(sections, data, 'gpt-test');
+  const [covered, omitted] = section.items;
+  assert.equal(covered.by, 'gpt-test');
+  assert.ok(covered.picture?.steps.some((step) => /MCP/.test(step.label)), 'AI가 그림을 못 그린 저장소');
+  assert.equal(omitted.by, null);
+  assert.ok(omitted.picture?.steps.length >= 2, 'AI가 빼먹은 저장소');
 });
