@@ -12,6 +12,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHAPTERS } from '../app/js/curriculum.js';
+import { LINEUP } from '../app/js/lineup.js';
 import { FEEDS } from './config.mjs';
 import { GLOSSARY } from './glossary.mjs';
 import { createFetchers } from './http.mjs';
@@ -67,6 +68,7 @@ async function main() {
     chapters: CHAPTERS.map(({ id, title }) => ({ id, title })),
     glossary: GLOSSARY,
     history,
+    lineupRepos: LINEUP.map((entry) => entry.repo),
     fetchText,
     fetchJson,
     llm,
@@ -77,10 +79,12 @@ async function main() {
   await writeJson(conceptsFile, concepts);
 
   const repoCount = latest.trends.sections.reduce((sum, section) => sum + section.items.length, 0);
-  const summarized = latest.news.filter((item) => item.summaryKo).length;
+  const pictured = latest.trends.sections.reduce((sum, section) => sum + section.items.filter((repo) => repo.picture).length, 0);
+  const summarized = (items) => items.filter((item) => item.summaryKo).length;
   console.log(`\n${latest.date} 판 완성`);
-  console.log(`  뉴스   ${latest.news.length}건 (AI 요약 ${summarized}건)`);
-  console.log(`  트렌드 ${repoCount}개 저장소`);
+  console.log(`  국내 뉴스 ${latest.newsKr.items.length}건 (AI 요약 ${summarized(latest.newsKr.items)}건)`);
+  console.log(`  해외 뉴스 ${latest.news.length}건 (AI 요약 ${summarized(latest.news)}건)`);
+  console.log(`  트렌드 ${repoCount}개 저장소 (그림 ${pictured}개), 라인업 별 수 ${Object.keys(latest.trends.lineupStars).length}/${LINEUP.length}개`);
   console.log(`  개념   ${latest.concept.term} (${latest.concept.by})`);
   console.log(`  모델   GPT: ${latest.meta.models.openai ?? '사용 안 함'} / Claude: ${latest.meta.models.anthropic ?? '사용 안 함'}`);
   for (const failure of latest.meta.sources.failed) console.log(`  수집 실패  ${failure.name}: ${failure.error}`);

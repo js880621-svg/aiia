@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newsTask,
+  krNewsTask,
   applyNews,
   plainNews,
   trendsTask,
@@ -208,6 +209,49 @@ test('plainNews: AI 없이도 같은 형태로 싣는다(요약 칸은 null)', (
   assert.equal(result.news.length, 3);
 });
 
+// ---------- 국내 뉴스 ----------
+
+const KR_CANDIDATES = [
+  { ...CANDIDATES[1], id: 'k1', title: '가스안전공사, AI로 가스 사고 예측', snippet: '현장 점검에 AI를 도입했다.' },
+  { ...CANDIDATES[1], id: 'k2', title: '직장인 업무 파고든 AI…조직 차원 활용은 20%', snippet: '설문 결과가 나왔다.', url: 'https://example.com/k2' },
+  { ...CANDIDATES[1], id: 'k3', title: 'LG 계열사, AI 악용 해킹 피해', snippet: '피해 규모를 조사 중이다.', url: 'https://example.com/k3' },
+];
+const krPick = (id, over = {}) => ({ id, titleKo: `제목 ${id}`, summaryKo: `요약 ${id}`, whyKo: `영향 ${id}`, tag: '기업 활용', ...over });
+
+test('krNewsTask: 프롬프트에 모든 후보의 id·제목·발췌가 들어간다', () => {
+  const { user } = krNewsTask(KR_CANDIDATES, { date: '2026-12-24' });
+  for (const candidate of KR_CANDIDATES) {
+    assert.ok(user.includes(candidate.id), candidate.id);
+    assert.ok(user.includes(candidate.title), candidate.title);
+    assert.ok(user.includes(candidate.snippet), candidate.snippet);
+  }
+});
+
+test('krNewsTask.validate: 후보에 없는 id·중복·빈 요약은 버리고, 국내용 분류가 아니면 분류를 비운다', () => {
+  const { validate } = krNewsTask(KR_CANDIDATES, { date: '2026-12-24' });
+  const result = validate({
+    briefing: ['한 줄'],
+    picks: [krPick('k3', { tag: '보안·사고' }), krPick('k9'), krPick('k3'), krPick('k1', { tag: '모델' }), krPick('k2', { summaryKo: ' ' })],
+  });
+  assert.deepEqual(result.picks.map((p) => [p.id, p.tag]), [
+    ['k3', '보안·사고'],
+    ['k1', null],
+  ]);
+});
+
+test('krNewsTask.validate: 쓸 수 있는 선택이 너무 적으면 오류(다른 AI에게 넘기기 위해)', () => {
+  const { validate } = krNewsTask(KR_CANDIDATES, { date: '2026-12-24' });
+  assert.throws(() => validate({ briefing: [], picks: [krPick('k9')] }), /뉴스/);
+});
+
+test('applyNews: 국내 뉴스도 같은 형태로 합친다(영향은 whyKo 칸)', () => {
+  const data = { briefing: ['국내 한 줄'], picks: [{ id: 'k3', titleKo: 'LG 계열사 해킹 피해', summaryKo: '요약', whyKo: '기업 보안에 주는 영향', tag: '보안·사고' }] };
+  const result = applyNews(KR_CANDIDATES, data, 'gpt-x', 8);
+  assert.equal(result.news[0].whyKo, '기업 보안에 주는 영향');
+  assert.equal(result.news[0].url, 'https://example.com/k3');
+  assert.deepEqual(result.briefing, { lines: ['국내 한 줄'], by: 'gpt-x' });
+});
+
 // ---------- 트렌드 ----------
 
 test('trendsTask: 프롬프트에 모든 저장소의 이름·설명과, 읽어 온 README가 들어간다', () => {
@@ -254,14 +298,47 @@ test('applyTrends: 설명을 붙이고, AI가 부적절하다고 표시한 저�
     result.map((s) => [s.id, s.items.map((r) => r.id)]),
     [['new', ['a/one', 'a/two']]],
   );
-  assert.deepEqual(result[0].items[0], { ...repo('a/one'), summaryKo: '설명1', useKo: '용도1', tag: '에이전트', by: 'claude-x' });
+  assert.deepEqual(result[0].items[0], { ...repo('a/one'), summaryKo: '설명1', useKo: '용도1', tag: '에이전트', picture: null, by: 'claude-x' });
   // AI가 언급하지 않은 저장소는 설명 없이 남긴다
-  assert.deepEqual(result[0].items[1], { ...repo('a/two'), summaryKo: null, useKo: null, tag: null, by: null });
+  assert.deepEqual(result[0].items[1], { ...repo('a/two'), summaryKo: null, useKo: null, tag: null, picture: null, by: null });
+});
+
+const STEPS = [
+  { icon: 'mic', label: '음성 명령' },
+  { icon: 'agent', label: 'AI가 판단' },
+  { icon: 'click', label: '컴퓨터 조작' },
+];
+
+test('trendsTask.validate: 흐름 그림을 다듬어 남기고, 쓸 수 없는 그림은 비운다(소개 글은 살린다)', () => {
+  const { validate } = trendsTask(REPOS);
+  const result = validate({
+    items: [
+      { id: 'a/one', summaryKo: '설명1', useKo: '용도1', tag: '에이전트', skip: false, picture: { steps: STEPS } },
+      { id: 'a/two', summaryKo: '설명2', useKo: '용도2', tag: '앱', skip: false, picture: { steps: [{ icon: 'unicorn', label: '하나뿐' }] } },
+    ],
+  });
+  assert.deepEqual(result.items[0].picture, { type: 'flow', steps: STEPS });
+  assert.equal(result.items[1].picture, null);
+  assert.equal(result.items[1].summaryKo, '설명2');
+});
+
+test('applyTrends: AI가 그린 흐름 그림을 저장소에 붙인다', () => {
+  const picture = { type: 'flow', steps: STEPS };
+  const data = { items: [{ id: 'a/one', skip: false, summaryKo: '설명1', useKo: '용도1', tag: '에이전트', picture }] };
+  assert.deepEqual(applyTrends(SECTIONS, data, 'claude-x')[0].items[0].picture, picture);
+});
+
+test('trendsTask: 그림에 쓸 아이콘은 앱에 있는 것만 고르게 한다', async () => {
+  const { ICON_NAMES } = await import('../app/js/icons.js');
+  const { schema } = trendsTask(REPOS);
+  const icons = schema.properties.items.items.properties.picture.properties.steps.items.properties.icon.enum;
+  assert.ok(icons.length >= 30);
+  assert.ok(icons.every((name) => ICON_NAMES.includes(name)));
 });
 
 test('plainTrends: AI 없이도 같은 형태로 싣는다', () => {
   const result = plainTrends(SECTIONS);
-  assert.deepEqual(result[1].items[0], { ...repo('b/mcp'), summaryKo: null, useKo: null, tag: null, by: null });
+  assert.deepEqual(result[1].items[0], { ...repo('b/mcp'), summaryKo: null, useKo: null, tag: null, picture: null, by: null });
   assert.deepEqual(result.map((s) => s.id), ['new', 'tools']);
 });
 
@@ -341,6 +418,7 @@ test('glossaryConcept: 기본 사전의 항목에 날짜와 출처를 붙인다'
 test('세 과제의 출력 형식은 strict 구조화 출력 규칙(추가 속성 금지, 전부 required)을 지킨다', () => {
   const schemas = [
     newsTask(CANDIDATES, { date: '2026-12-24' }).schema,
+    krNewsTask(KR_CANDIDATES, { date: '2026-12-24' }).schema,
     trendsTask(REPOS).schema,
     conceptTask(conceptInput()).schema,
   ];
@@ -348,4 +426,15 @@ test('세 과제의 출력 형식은 strict 구조화 출력 규칙(추가 속�
     assert.equal(schema.type, 'object');
     assertStrictSchema(schema);
   }
+});
+
+test('과제 이름은 영문·숫자·밑줄·붙임표만 쓴다(구조화 출력 형식 이름으로 보내기 때문)', () => {
+  const names = [
+    newsTask(CANDIDATES, { date: '2026-12-24' }).name,
+    krNewsTask(KR_CANDIDATES, { date: '2026-12-24' }).name,
+    trendsTask(REPOS).name,
+    conceptTask(conceptInput()).name,
+  ];
+  for (const name of names) assert.match(name, /^[a-zA-Z0-9_-]{1,64}$/);
+  assert.equal(new Set(names).size, names.length, '이름이 서로 달라야 경고에서 구분된다');
 });

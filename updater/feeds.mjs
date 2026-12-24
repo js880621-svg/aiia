@@ -52,6 +52,22 @@ export function spaceSentences(text) {
   return String(text ?? '').replace(/([가-힣]\.)(?=[가-힣A-Za-z0-9])/g, '$1 ');
 }
 
+const CUT_MARK = /\s*\[(?:\u2026|\.{3})\]\s*$/;
+const FOOTER_SITE_MAX = 80;
+
+/**
+ * 워드프레스 피드는 발췌 끝에 "The post 〈기사 제목〉 appeared first on 〈사이트〉."를 붙이고, 잘린 자리에 "[…]"를 남긴다.
+ * 기사 내용이 아니라서 읽는 사람에게도 AI에게도 잡음이므로 지운다.
+ * 본문에 우연히 같은 말이 나올 수 있으므로, 그 기사의 제목이 그대로 들어 있고 글의 맨 끝일 때만 꼬리말로 본다.
+ */
+export function dropFeedFooter(text, title) {
+  let body = String(text ?? '');
+  const marker = `The post ${title} appeared first on `;
+  const at = title ? body.lastIndexOf(marker) : -1;
+  if (at !== -1 && body.length - at - marker.length <= FOOTER_SITE_MAX) body = body.slice(0, at).trimEnd();
+  return body.replace(CUT_MARK, '\u2026');
+}
+
 const NAIVE_DATE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 /**
@@ -152,7 +168,7 @@ export function parseFeed(xml, source) {
       title,
       url,
       publishedAt: parseDate(entry.date, source.tz),
-      snippet: truncate(spaceSentences(stripHtml(entry.body)), SNIPPET_MAX),
+      snippet: truncate(spaceSentences(dropFeedFooter(stripHtml(entry.body), title)), SNIPPET_MAX),
       source: source.name,
       sourceId: source.id,
       lang: source.lang,

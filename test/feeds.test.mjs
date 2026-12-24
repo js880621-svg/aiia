@@ -287,3 +287,24 @@ test('parseFeed: 발췌에서 붙어 버린 한국어 문장을 띄운다', () =
 </channel></rss>`;
   assert.equal(parseFeed(xml, AITIMES)[0].snippet, '첫 문장이다. 둘째 문장이다.');
 });
+
+test('parseFeed: 워드프레스 피드가 발췌 끝에 붙이는 "The post … appeared first on …" 꼬리말을 지운다', () => {
+  const xml = `<rss version="2.0"><channel><title>t</title>
+<item><title>MYSC, 나주 에너지 스타트업 육성</title><link>https://example.com/a</link><description><![CDATA[<p>기업 8개사를 선정했다. 나주시와 전남테 [&#8230;]</p>
+<p>The post <a href="https://example.com/a">MYSC, 나주 에너지 스타트업 육성</a> appeared first on <a href="https://example.com">벤처스퀘어</a>.</p>]]></description><pubDate>2026-12-24 10:00:00</pubDate></item>
+</channel></rss>`;
+  assert.equal(parseFeed(xml, AITIMES)[0].snippet, '기업 8개사를 선정했다. 나주시와 전남테…');
+});
+
+test('parseFeed: 꼬리말이 아닌 본문 속 "The post"는 그대로 둔다', () => {
+  const xml = `<rss version="2.0"><channel><title>t</title>
+<item><title>Title</title><link>https://example.com/b</link><description>The post office now sorts mail with AI. It appeared first on TV.</description><pubDate>2026-12-24 10:00:00</pubDate></item>
+<item><title>Title 2</title><link>https://example.com/c</link><description>A study of how readers react. The post was shared widely.</description><pubDate>2026-12-24 10:00:00</pubDate></item>
+<item><title>Why</title><link>https://example.com/d</link><description>The post Why appeared first on our old blog in 2019, long before the current site existed, and it has been revised many times since then. Here is the update.</description><pubDate>2026-12-24 10:00:00</pubDate></item>
+</channel></rss>`;
+  const items = parseFeed(xml, AITIMES);
+  assert.equal(items[0].snippet, 'The post office now sorts mail with AI. It appeared first on TV.');
+  assert.equal(items[1].snippet, 'A study of how readers react. The post was shared widely.');
+  // 제목까지 같아도 글의 맨 끝이 아니면 본문이다
+  assert.match(items[2].snippet, /^The post Why appeared first on our old blog/);
+});

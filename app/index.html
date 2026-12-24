@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <meta name="description" content="하루 한 번 갱신되는 AI 뉴스, 트렌드, 기초 공부" />
+    <meta name="description" content="매일, AI를 읽다. 최신 뉴스부터 트렌드, 실전 학습까지. 나만의 AI 지식 플랫폼 AIIA(AI Insight Academy)." />
     <meta name="theme-color" content="#fafaf7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="AIIA" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
-    <title>AIIA</title>
+    <title>AIIA · AI Insight Academy</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -26,9 +26,33 @@
   <body>
     <header class="masthead">
       <div class="masthead-row">
-        <h1 class="wordmark">AIIA</h1>
+        <!-- AI + I + A: 인공지능(AI), 인사이트(I), 아카데미(A) -->
+        <h1 class="wordmark">AI<span class="wm-i">I</span>A</h1>
         <p class="edition" id="edition"></p>
       </div>
+      <div class="tagline-row">
+        <p class="tagline">
+          <span class="brand-name" lang="en">AI Insight Academy</span><span class="slogan">매일, AI를 읽다.</span>
+        </p>
+        <a class="about-link" href="#/about">소개</a>
+      </div>
+      <!-- 검색어는 어디로도 보내지 않는다. 앱 안의 내용에서만, 이 기기 안에서 찾는다(js/view.js). -->
+      <form class="search" id="search-form" role="search" aria-label="AIIA 안에서 찾기">
+        <label class="sr-only" for="search-input">검색어</label>
+        <input
+          id="search-input"
+          name="q"
+          type="search"
+          placeholder="AI 용어·뉴스·도구 검색 (예: MCP)"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          maxlength="60"
+        />
+        <button type="submit" aria-label="검색"></button>
+      </form>
       <p class="status" id="status" role="status"></p>
     </header>
 
@@ -41,30 +65,12 @@
       </noscript>
     </main>
 
+    <!-- 아이콘은 js/main.js가 data-icon 이름으로 그려 넣는다(js/icons.js). -->
     <nav class="tabbar" aria-label="주 메뉴">
-      <a href="#/news" data-tab="news">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-          <path d="M18 14h-8" />
-          <path d="M15 18h-5" />
-          <path d="M10 6h8v4h-8V6Z" />
-        </svg>
-        <span>뉴스</span>
-      </a>
-      <a href="#/trends" data-tab="trends">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="m22 7-8.5 8.5-5-5L2 17" />
-          <path d="M16 7h6v6" />
-        </svg>
-        <span>트렌드</span>
-      </a>
-      <a href="#/study" data-tab="study">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-        </svg>
-        <span>공부</span>
-      </a>
+      <a href="#/kr" data-tab="kr" data-icon="news"><span>국내 뉴스</span></a>
+      <a href="#/world" data-tab="world" data-icon="globe"><span>해외 뉴스</span></a>
+      <a href="#/trends" data-tab="trends" data-icon="trending"><span>트렌드</span></a>
+      <a href="#/study" data-tab="study" data-icon="book"><span>학습</span></a>
     </nav>
   </body>
 </html>

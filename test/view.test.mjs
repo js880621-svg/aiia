@@ -13,6 +13,12 @@ import {
   studyProgress,
   parseRoute,
   checkEdition,
+  searchHash,
+  pickBasics,
+  lineupByYear,
+  buildSearchIndex,
+  search,
+  outsideLinks,
 } from '../app/js/view.js';
 
 // ---------- safeUrl ----------
@@ -251,18 +257,173 @@ test('studyProgress: 아무것도 안 읽었으면 첫 장, 다 읽었으면 다
 
 // ---------- parseRoute ----------
 
-test('parseRoute: 주소의 # 뒤를 읽어 탭과 장을 정한다', () => {
-  assert.deepEqual(parseRoute(''), { tab: 'news', chapter: null });
-  assert.deepEqual(parseRoute('#/news'), { tab: 'news', chapter: null });
-  assert.deepEqual(parseRoute('#/trends'), { tab: 'trends', chapter: null });
-  assert.deepEqual(parseRoute('#/study'), { tab: 'study', chapter: null });
-  assert.deepEqual(parseRoute('#/study/ch3'), { tab: 'study', chapter: 'ch3' });
+const route = (over) => ({ tab: 'kr', sub: null, chapter: null, query: '', ...over });
+
+test('parseRoute: 주소의 # 뒤를 읽어 탭을 정한다(첫 화면은 국내 뉴스)', () => {
+  assert.deepEqual(parseRoute(''), route({}));
+  assert.deepEqual(parseRoute('#/kr'), route({ tab: 'kr' }));
+  assert.deepEqual(parseRoute('#/world'), route({ tab: 'world' }));
+  assert.deepEqual(parseRoute('#/trends'), route({ tab: 'trends' }));
+  assert.deepEqual(parseRoute('#/study'), route({ tab: 'study' }));
+  assert.deepEqual(parseRoute('#/about'), route({ tab: 'about' }));
 });
 
-test('parseRoute: 모르는 주소는 뉴스 탭으로 보낸다', () => {
-  assert.deepEqual(parseRoute('#/unknown'), { tab: 'news', chapter: null });
-  assert.deepEqual(parseRoute('#garbage'), { tab: 'news', chapter: null });
-  assert.deepEqual(parseRoute('#/trends/extra'), { tab: 'trends', chapter: null });
+test('parseRoute: 예전 주소 #/news는 해외 뉴스로 보낸다', () => {
+  assert.deepEqual(parseRoute('#/news'), route({ tab: 'world' }));
+});
+
+test('parseRoute: 탭 안의 화면(라인업, 기초 과정, 장)을 구분한다', () => {
+  assert.deepEqual(parseRoute('#/trends/lineup'), route({ tab: 'trends', sub: 'lineup' }));
+  assert.deepEqual(parseRoute('#/study/course'), route({ tab: 'study', sub: 'course' }));
+  assert.deepEqual(parseRoute('#/study/ch3'), route({ tab: 'study', chapter: 'ch3' }));
+  assert.deepEqual(parseRoute('#/trends/extra'), route({ tab: 'trends' }));
+});
+
+test('parseRoute: 검색어를 읽는다(한글, 띄어쓰기 포함)', () => {
+  assert.deepEqual(parseRoute('#/search?q=CLI'), route({ tab: 'search', query: 'CLI' }));
+  assert.deepEqual(parseRoute('#/search?q=%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8'), route({ tab: 'search', query: '에이전트' }));
+  assert.deepEqual(parseRoute('#/search?q=GPU%20%EB%9C%BB'), route({ tab: 'search', query: 'GPU 뜻' }));
+  assert.deepEqual(parseRoute('#/search'), route({ tab: 'search', query: '' }));
+  assert.deepEqual(parseRoute('#/search?q=%E0%A4%A'), route({ tab: 'search', query: '' }));
+});
+
+test('parseRoute: 모르는 주소는 첫 화면(국내 뉴스)으로 보낸다', () => {
+  assert.deepEqual(parseRoute('#/unknown'), route({}));
+  assert.deepEqual(parseRoute('#garbage'), route({}));
+});
+
+test('searchHash: 검색어를 주소로 바꾼다(parseRoute가 되읽을 수 있게)', () => {
+  assert.equal(searchHash('  GPU 뜻 '), '#/search?q=GPU%20%EB%9C%BB');
+  assert.equal(parseRoute(searchHash('C++ & AI')).query, 'C++ & AI');
+});
+
+// ---------- pickBasics ----------
+
+test('pickBasics: 날짜가 하루 지날 때마다 다음 주제로 넘어가고, 끝나면 처음으로 돌아온다', () => {
+  const sets = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10'].map((id) => ({ id }));
+  // 2026-12-24는 1970-01-01부터 20811일째, 20811 % 10 = 1
+  assert.equal(pickBasics(sets, '2026-12-24').id, 'd02');
+  assert.equal(pickBasics(sets, '2026-12-25').id, 'd03');
+  assert.equal(pickBasics(sets, '2027-01-01').id, 'd10');
+  assert.equal(pickBasics(sets, '2027-01-02').id, 'd01');
+});
+
+// ---------- lineupByYear ----------
+
+const LINEUP = [
+  { repo: 'pytorch/pytorch', name: 'PyTorch', year: 2016 },
+  { repo: 'tensorflow/tensorflow', name: 'TensorFlow', year: 2015 },
+  { repo: 'ollama/ollama', name: 'Ollama', year: 2023 },
+  { repo: 'ggml-org/llama.cpp', name: 'llama.cpp', year: 2023 },
+];
+
+test('lineupByYear: 옛것부터 연도별로 묶고, 같은 해는 별이 많은 순으로 놓는다', () => {
+  const stars = { 'pytorch/pytorch': 106284, 'tensorflow/tensorflow': 200227, 'ollama/ollama': 191247, 'ggml-org/llama.cpp': 140466 };
+  assert.deepEqual(
+    lineupByYear(LINEUP, stars).map((group) => [group.year, group.items.map((item) => [item.name, item.starsText])]),
+    [
+      [2015, [['TensorFlow', '별 200k']]],
+      [2016, [['PyTorch', '별 106k']]],
+      [2023, [['Ollama', '별 191k'], ['llama.cpp', '별 140k']]],
+    ],
+  );
+});
+
+test('lineupByYear: 별 수를 못 받은 날에도 목록은 나온다(별 수 칸만 비움)', () => {
+  const groups = lineupByYear(LINEUP, undefined);
+  assert.deepEqual(groups.map((group) => group.year), [2015, 2016, 2023]);
+  assert.equal(groups[0].items[0].starsText, null);
+  assert.equal(groups[0].items[0].url, 'https://github.com/tensorflow/tensorflow');
+});
+
+// ---------- 검색 ----------
+
+const SETS = [
+  {
+    id: 'd01',
+    theme: '컴퓨터와 대화하는 방법',
+    terms: [
+      { id: 'cli', term: 'CLI', full: 'Command Line Interface', reading: '씨엘아이', aliases: ['명령줄', '터미널'], oneLine: '글자로 명령을 입력하는 방식.', explain: '명령어를 한 줄씩 입력합니다.', example: '검은 창에 명령을 씁니다.' },
+      { id: 'api', term: 'API', full: 'Application Programming Interface', reading: '에이피아이', aliases: ['오픈 API'], oneLine: '프로그램끼리 일을 부탁하는 창구.', explain: '정해진 형식으로 요청합니다.', example: '날씨 앱이 기온을 받아 옵니다.' },
+      { id: 'cpu', term: 'CPU', full: 'Central Processing Unit', reading: '씨피유', aliases: ['프로세서'], oneLine: '명령을 처리하는 중심 부품.', explain: '만능 일꾼입니다.', example: '문서를 열 때 일합니다.' },
+    ],
+    facts: [{ id: 'f-d01-1', title: 'AI 에이전트는 글자 명령을 잘 다룹니다', explain: '터미널에서 일하는 이유입니다.' }],
+  },
+];
+const CHAPTER_LIST = [{ id: 'ch8', title: 'AI는 어디서 돌아가나', summary: 'GPU, 데이터센터, API, 내 컴퓨터.', sections: [{ heading: '왜 GPU인가', paragraphs: ['단순한 계산을 동시에 처리합니다.'] }] }];
+const DATA = {
+  news: [{ id: 'n1', title: 'New CLI agent released', titleKo: '새 터미널 에이전트 출시', summaryKo: '명령줄에서 일하는 에이전트.', url: 'https://example.com/n1', source: 'Example' }],
+  newsKr: { items: [{ id: 'k1', title: '가스안전공사, AI로 사고 예측', titleKo: null, summaryKo: null, snippet: '현장 점검에 도입.', url: 'https://example.com/k1', source: '연합뉴스' }] },
+  trends: { sections: [{ id: 'new', items: [{ id: 'a/term-cli', name: 'a/term-cli', description: 'A terminal toolkit', summaryKo: '터미널 도구 모음.', url: 'https://github.com/a/term-cli' }] }] },
+};
+const INDEX = buildSearchIndex({ sets: SETS, chapters: CHAPTER_LIST, lineup: LINEUP, latest: DATA });
+const groupOf = (result, kind) => result.groups.find((group) => group.kind === kind);
+
+test('search: 용어 이름·읽는 법·다른 이름으로 찾고, 대소문자와 띄어쓰기를 가리지 않는다', () => {
+  for (const query of ['CLI', 'cli', ' c l i ', '씨엘아이', '명령줄', 'command line']) {
+    const result = search(INDEX, query);
+    assert.equal(groupOf(result, 'term')?.items[0].item.id, 'cli', query);
+  }
+});
+
+test('search: 결과를 종류별로 묶어 정해진 순서로 돌려준다', () => {
+  const result = search(INDEX, 'CLI');
+  assert.deepEqual(result.groups.map((group) => group.kind), ['term', 'world', 'trend']);
+  assert.equal(groupOf(result, 'world').items[0].url, 'https://example.com/n1');
+  assert.equal(groupOf(result, 'trend').items[0].url, 'https://github.com/a/term-cli');
+});
+
+test('search: 상식, 학습 장, 국내 뉴스, 라인업도 찾는다', () => {
+  assert.equal(groupOf(search(INDEX, '글자 명령'), 'fact').items[0].item.id, 'f-d01-1');
+  assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').items[0].href, '#/study/ch8');
+  assert.equal(groupOf(search(INDEX, '가스안전공사'), 'kr').items[0].url, 'https://example.com/k1');
+  assert.equal(groupOf(search(INDEX, 'pytorch'), 'lineup').items[0].title, 'PyTorch');
+});
+
+test('search: 이름이 정확히 맞는 용어를 설명에만 나오는 용어보다 앞에 둔다', () => {
+  const result = search(INDEX, 'API');
+  assert.deepEqual(groupOf(result, 'term').items.map((entry) => entry.item.id), ['api']);
+  const loose = search(INDEX, '명령');
+  assert.equal(groupOf(loose, 'term').items[0].item.id, 'cli');
+});
+
+test('search: 오타로 보이는 짧은 영문 검색어에는 한 글자 다른 용어를 권한다(CPI → CLI, API, CPU)', () => {
+  const result = search(INDEX, 'CPI');
+  assert.equal(groupOf(result, 'term'), undefined);
+  assert.deepEqual(result.suggestions.sort(), ['API', 'CLI', 'CPU']);
+});
+
+test('search: 정확히 맞는 용어가 있으면 다른 용어를 권하지 않는다', () => {
+  assert.deepEqual(search(INDEX, 'CPU').suggestions, []);
+});
+
+test('search: 빈 검색어, 너무 짧은 영문 한 글자, 없는 말은 결과가 없다', () => {
+  for (const query of ['', '   ', 'a', '없는말없는말']) {
+    const result = search(INDEX, query);
+    assert.deepEqual(result.groups, [], JSON.stringify(query));
+  }
+});
+
+test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜브는 조회수순, GitHub는 별순)', () => {
+  const links = outsideLinks('MCP 서버');
+  assert.deepEqual(links.map((link) => link.id), ['youtube', 'github', 'google', 'naver']);
+  const byId = Object.fromEntries(links.map((link) => [link.id, link.url]));
+  assert.equal(byId.youtube, 'https://www.youtube.com/results?search_query=AI%20MCP%20%EC%84%9C%EB%B2%84&sp=CAMSAhAB');
+  assert.equal(byId.github, 'https://github.com/search?q=MCP%20%EC%84%9C%EB%B2%84&type=repositories&s=stars&o=desc');
+  assert.equal(byId.google, 'https://www.google.com/search?q=MCP%20%EC%84%9C%EB%B2%84');
+  assert.equal(byId.naver, 'https://search.naver.com/search.naver?query=MCP%20%EC%84%9C%EB%B2%84');
+});
+
+test('outsideLinks: 유튜브에는 "AI"를 붙여 찾고(API만 찾으면 동요가 먼저 나온다), 이미 AI가 있으면 붙이지 않는다', () => {
+  const youtubeQuery = (query) => outsideLinks(query).find((link) => link.id === 'youtube').query;
+  assert.equal(youtubeQuery('API'), 'AI API');
+  assert.equal(youtubeQuery('토큰'), 'AI 토큰');
+  assert.equal(youtubeQuery('AI 에이전트'), 'AI 에이전트');
+  assert.equal(youtubeQuery('생성형 ai'), '생성형 ai');
+  assert.equal(youtubeQuery('AI가 하는 일'), 'AI가 하는 일');
+  assert.equal(youtubeQuery('인공지능 역사'), '인공지능 역사');
+  assert.equal(youtubeQuery('training'), 'AI training'); // 낱말 속의 ai는 AI가 아니다
+  assert.equal(outsideLinks('API').find((link) => link.id === 'github').query, 'API');
 });
 
 // ---------- checkEdition ----------

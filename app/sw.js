@@ -4,7 +4,7 @@
 // - 앱 파일(HTML/CSS/JS/아이콘)도, 데이터(data/*.json)도 같은 방식이다.
 // - 그래서 온라인이면 언제나 최신 화면·최신 판이 보이고, 오프라인이면 마지막으로 본 판이 보인다.
 
-const SHELL_CACHE = 'aiia-shell-v1';
+const SHELL_CACHE = 'aiia-shell-v2';
 const DATA_CACHE = 'aiia-data-v1';
 const SHELL_TIMEOUT = 4000; // 이 시간 안에 못 받으면 저장본으로 먼저 연다(느린 연결 대비)
 const DATA_TIMEOUT = 8000;
@@ -18,6 +18,10 @@ const SHELL_FILES = [
   './js/view.js',
   './js/store.js',
   './js/curriculum.js',
+  './js/basics.js',
+  './js/lineup.js',
+  './js/picture.js',
+  './js/icons.js',
   './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

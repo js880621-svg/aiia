@@ -40,11 +40,11 @@ function capPerSource(items, perSource) {
  * - 일반 기술 피드(focus: 'general')의 기사는 AI 관련일 때만 남긴다.
  * - 같은 주소, 문장부호만 다른 같은 제목은 하나만 남긴다(더 최근 것).
  * - 36시간 안의 기사로 minCount개를 못 채우면 72시간, 7일로 넓힌다.
- * - 한 소스에서 perSource개까지만, 전체 limit개까지만 남기고 n1부터 번호를 붙인다.
+ * - 한 소스에서 perSource개까지만, 전체 limit개까지만 남기고 번호를 붙인다(n1, n2 … 앞 글자는 idPrefix).
  */
 export function selectCandidates(
   items,
-  { now, windowsHours = [36, 72, 168], minCount = 8, perSource = 6, limit = 40 } = {},
+  { now, windowsHours = [36, 72, 168], minCount = 8, perSource = 6, limit = 40, idPrefix = 'n' } = {},
 ) {
   const nowMs = now.getTime();
   const usable = items
@@ -69,7 +69,7 @@ export function selectCandidates(
     picked = capPerSource(inWindow, perSource);
     if (picked.length >= minCount) break;
   }
-  return picked.slice(0, limit).map((item, index) => ({ id: `n${index + 1}`, ...item }));
+  return picked.slice(0, limit).map((item, index) => ({ id: `${idPrefix}${index + 1}`, ...item }));
 }
 
 /** AI 요약을 못 만들었을 때 쓰는 선택: 소스를 번갈아 가며 최근 순으로 limit개. */

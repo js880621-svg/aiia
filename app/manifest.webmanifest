@@ -1,7 +1,7 @@
 {
-  "name": "AIIA · 오늘의 AI",
+  "name": "AIIA · AI Insight Academy",
   "short_name": "AIIA",
-  "description": "하루 한 번 갱신되는 AI 뉴스, 트렌드, 기초 공부",
+  "description": "매일, AI를 읽다. 최신 뉴스부터 트렌드, 실전 학습까지. 나만의 AI 지식 플랫폼.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

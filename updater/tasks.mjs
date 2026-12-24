@@ -1,7 +1,9 @@
-// AI에게 맡기는 세 가지 과제(뉴스 정리, 트렌드 소개, 오늘의 개념)의
+// AI에게 맡기는 과제(해외 뉴스, 국내 뉴스, 트렌드 소개, 오늘의 개념)의
 // 프롬프트·출력 형식·검증, 그리고 결과를 앱 데이터로 합치는 함수.
 //
 // 원칙: 주소·출처·날짜·별 개수 같은 사실은 항상 수집한 값을 쓴다. AI는 글만 쓴다.
+import { ICON_NAMES } from '../app/js/icons.js';
+import { cleanFlow } from '../app/js/picture.js';
 import { fallbackNews } from './news.mjs';
 import { kstDate } from './study.mjs';
 
@@ -17,9 +19,10 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const normalizeTerm = (term) => String(term).trim().toLowerCase();
 const count = (n) => Number(n).toLocaleString('ko-KR');
 
-// ---------------------------------------------------------------- 뉴스
+// ---------------------------------------------------------------- 뉴스 (해외 / 국내)
 
-const NEWS_TAGS = ['모델', '제품', '연구', '정책', '산업', '도구', '안전'];
+const WORLD_TAGS = ['모델', '제품', '연구', '정책', '산업', '도구', '안전'];
+const KR_TAGS = ['기업 활용', '공공·행정', '산업', '일자리·교육', '보안·사고', '정책·규제', '생활', '투자'];
 const LANG_NAMES = { ko: '한국어', en: '영어' };
 
 function newsItem(candidate, extra = {}) {
@@ -40,9 +43,10 @@ function newsItem(candidate, extra = {}) {
   };
 }
 
-export function newsTask(candidates, { date, limit = 12 } = {}) {
+// 해외·국내 뉴스 과제는 고르는 기준, 분류, 쓰는 관점만 다르고 형태는 같다.
+function buildNewsTask(candidates, { name, date, limit, tags, minPicks, intro, criteria, summaryGuide, whyGuide, briefingGuide }) {
   const known = new Set(candidates.map((candidate) => candidate.id));
-  const minPicks = Math.min(3, Math.ceil(candidates.length / 2));
+  const sampleId = candidates[0]?.id ?? 'n1';
   const listing = candidates
     .map((candidate) =>
       [
@@ -54,22 +58,22 @@ export function newsTask(candidates, { date, limit = 12 } = {}) {
     .join('\n\n');
 
   return {
-    name: 'news',
+    name,
     system: SYSTEM,
     user: `오늘 날짜: ${date} (한국 시간)
 
-아래는 최근 수집한 AI 관련 기사 후보 ${candidates.length}개입니다. 이 가운데 AI를 공부하는 사람이 오늘 알아 둘 만한 기사를 중요한 순서대로 최대 ${limit}개 고르고 정리해 주세요.
+${intro}
 
-고르는 기준: 새 모델·제품 출시, 의미 있는 연구, 정책·규제, 업계의 큰 움직임, 널리 쓰일 도구. 같은 사건을 다룬 기사가 여럿이면 내용이 가장 충실한 하나만 고릅니다. AI와 관련이 약한 기사, 단순 홍보, 행사 안내는 고르지 않습니다.
+${criteria}
 
 기사마다 쓸 것:
-- id: 후보의 번호 (예: n3)
+- id: 후보의 번호 (예: ${sampleId})
 - titleKo: 한국어 제목 (원문이 한국어면 다듬기만 합니다)
-- summaryKo: 무슨 일인지 2~3문장
-- whyKo: 공부하는 사람에게 왜 의미가 있는지 한 문장
+- summaryKo: ${summaryGuide}
+- whyKo: ${whyGuide}
 - tag: 분류
 
-briefing에는 오늘 소식 전체의 흐름을 3줄로(한 줄에 한 문장) 정리합니다.
+briefing에는 ${briefingGuide}
 
 <후보>
 ${listing}
@@ -88,11 +92,11 @@ ${listing}
           items: {
             type: 'object',
             properties: {
-              id: { type: 'string', description: '후보 목록의 번호 (예: n3)' },
+              id: { type: 'string', description: `후보 목록의 번호 (예: ${sampleId})` },
               titleKo: { type: 'string' },
               summaryKo: { type: 'string' },
               whyKo: { type: 'string' },
-              tag: { type: 'string', enum: NEWS_TAGS },
+              tag: { type: 'string', enum: tags },
             },
             required: ['id', 'titleKo', 'summaryKo', 'whyKo', 'tag'],
             additionalProperties: false,
@@ -111,7 +115,7 @@ ${listing}
         const summaryKo = text(raw?.summaryKo);
         if (!known.has(id) || seen.has(id) || !titleKo || !summaryKo) continue;
         seen.add(id);
-        picks.push({ id, titleKo, summaryKo, whyKo: text(raw.whyKo), tag: NEWS_TAGS.includes(raw.tag) ? raw.tag : null });
+        picks.push({ id, titleKo, summaryKo, whyKo: text(raw.whyKo), tag: tags.includes(raw.tag) ? raw.tag : null });
       }
       if (picks.length < minPicks) {
         throw new Error(`쓸 수 있는 뉴스 선택이 ${picks.length}개뿐 (최소 ${minPicks}개 필요)`);
@@ -120,6 +124,40 @@ ${listing}
       return { briefing, picks };
     },
   };
+}
+
+/** 해외 뉴스: 세계 AI 소식(모델, 제품, 연구, 정책, 산업). */
+export function newsTask(candidates, { date, limit = 12 } = {}) {
+  return buildNewsTask(candidates, {
+    name: 'news',
+    date,
+    limit,
+    tags: WORLD_TAGS,
+    minPicks: Math.min(3, Math.ceil(candidates.length / 2)),
+    intro: `아래는 최근 수집한 AI 관련 기사 후보 ${candidates.length}개입니다. 이 가운데 AI를 공부하는 사람이 오늘 알아 둘 만한 세계 AI 소식을 중요한 순서대로 최대 ${limit}개 고르고 정리해 주세요.`,
+    criteria:
+      "고르는 기준: 새 모델·제품 출시, 의미 있는 연구, 정책·규제, 업계의 큰 움직임, 널리 쓰일 도구. 같은 사건을 다룬 기사가 여럿이면 내용이 가장 충실한 하나만 고릅니다. AI와 관련이 약한 기사, 단순 홍보, 행사 안내는 고르지 않습니다. 한국 안에서 AI가 쓰이는 사례나 한국의 정책·사건을 다룬 기사는 '국내 뉴스' 코너에서 따로 다루므로 여기서는 고르지 않습니다(한국 기업이 세계 시장에 내놓은 모델·제품 소식은 골라도 됩니다).",
+    summaryGuide: '무슨 일인지 2~3문장',
+    whyGuide: '공부하는 사람에게 왜 의미가 있는지 한 문장',
+    briefingGuide: '오늘 세계 AI 소식 전체의 흐름을 3줄로(한 줄에 한 문장) 정리합니다.',
+  });
+}
+
+/** 국내 뉴스: 지금 한국에서 AI가 어떻게 쓰이고 있고 어떤 영향을 주는지. */
+export function krNewsTask(candidates, { date, limit = 8 } = {}) {
+  return buildNewsTask(candidates, {
+    name: 'news_kr',
+    date,
+    limit,
+    tags: KR_TAGS,
+    minPicks: Math.min(2, Math.ceil(candidates.length / 2)),
+    intro: `아래는 최근 수집한 국내 기사 후보 ${candidates.length}개입니다. 이 가운데 "지금 한국에서 AI가 실제로 어떻게 쓰이고 있고, 어떤 영향을 주고 있는가"를 보여 주는 기사를 중요한 순서대로 최대 ${limit}개 고르고 정리해 주세요.`,
+    criteria:
+      '고르는 기준: ① 한국의 기업·공공기관·학교·병원·가게가 AI를 실제로 도입해 쓰는 사례와 그 결과, 국내 AI 서비스가 지금 어떻게 운영되고 있는지 ② AI가 한국의 산업·일자리·교육·생활에 주는 변화 ③ AI 때문에 국내에서 생긴 사고와 피해(해킹, 사기, 허위정보 등) ④ 국내 정책·규제·제도의 변화. 같은 사건을 다룬 기사가 여럿이면 내용이 가장 충실한 하나만 고릅니다. 해외 기업·해외 사건이 중심인 기사, 단순 제품 홍보, 인사·수상·행사 안내, 주가 소식은 고르지 않습니다. 기준에 맞는 기사가 적으면 적게 골라도 됩니다.',
+    summaryGuide: '무슨 일이고 AI가 어떻게 쓰였는지 2~3문장',
+    whyGuide: '이 일이 한국의 기업·일자리·생활·제도에 주는 영향 한 문장 (자료에 근거가 약하면 단정하지 않습니다)',
+    briefingGuide: '오늘 국내 소식을 종합해 한국에서 AI가 어떻게 쓰이고 어떤 영향을 주고 있는지 3줄로(한 줄에 한 문장) 정리합니다.',
+  });
 }
 
 /** AI가 고르고 쓴 내용을 수집한 기사에 합친다. */
@@ -145,6 +183,33 @@ export function plainNews(candidates, limit = 12) {
 // ---------------------------------------------------------------- 트렌드
 
 const TREND_TAGS = ['MCP', '플러그인', '에이전트', '모델', '개발 도구', '앱', '학습 자료', '기타'];
+
+// 그림에 쓸 수 있는 아이콘(화면 조작용 아이콘은 뺀다)
+const UI_ONLY_ICONS = ['external', 'right', 'left', 'down', 'arrow', 'loop', 'info', 'check', 'cross'];
+const PICTURE_ICONS = ICON_NAMES.filter((name) => !UI_ONLY_ICONS.includes(name));
+
+// AI가 채우는 "흐름 그림": 단계 목록만 받는다. 형태 검사는 cleanFlow가 한다.
+const FLOW_SCHEMA = {
+  type: 'object',
+  description: '이 프로젝트가 하는 일을 한눈에 보여 주는 흐름 그림',
+  properties: {
+    steps: {
+      type: 'array',
+      description: '순서대로 2~4단계. 보통 "무엇을 넣으면 → 무엇을 해서 → 무엇이 나오는지"',
+      items: {
+        type: 'object',
+        properties: {
+          icon: { type: 'string', enum: PICTURE_ICONS },
+          label: { type: 'string', description: '단계 이름. 14자 이내의 짧은 한국어' },
+        },
+        required: ['icon', 'label'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['steps'],
+  additionalProperties: false,
+};
 
 export function trendsTask(repos, readmes = new Map()) {
   const known = new Set(repos.map((repo) => repo.id));
@@ -174,7 +239,8 @@ export function trendsTask(repos, readmes = new Map()) {
 - summaryKo: 무엇을 하는 프로젝트인지 1~2문장
 - useKo: 누가 어떤 상황에서 써 볼 만한지 한 문장
 - tag: 분류
-- skip: AI와 무관하거나 성인물·스팸·낚시성 저장소면 true로 하고, 이때 summaryKo와 useKo는 빈 문자열로 둡니다
+- picture: 이 프로젝트가 하는 일을 2~4단계의 흐름 그림으로 (steps). 단계마다 뜻이 가장 가까운 icon과 14자 이내의 짧은 한국어 label. 처음 보는 사람이 그림만 보고도 "무엇을 넣으면 무엇이 나오는지" 알 수 있게 씁니다
+- skip: AI와 무관하거나 성인물·스팸·낚시성 저장소면 true로 하고, 이때 summaryKo와 useKo는 빈 문자열, picture의 steps는 빈 목록으로 둡니다
 
 설명과 README에 없는 기능은 쓰지 않습니다. 별이 많다고 품질이 보증되지는 않으므로 "최고", "혁신적" 같은 평가는 붙이지 않습니다.
 
@@ -193,9 +259,10 @@ ${listing}
               summaryKo: { type: 'string' },
               useKo: { type: 'string' },
               tag: { type: 'string', enum: TREND_TAGS },
+              picture: FLOW_SCHEMA,
               skip: { type: 'boolean' },
             },
-            required: ['id', 'summaryKo', 'useKo', 'tag', 'skip'],
+            required: ['id', 'summaryKo', 'useKo', 'tag', 'picture', 'skip'],
             additionalProperties: false,
           },
         },
@@ -213,7 +280,14 @@ ${listing}
         const summaryKo = text(raw.summaryKo);
         if (!skip && !summaryKo) continue;
         seen.add(id);
-        items.push({ id, skip, summaryKo, useKo: text(raw.useKo), tag: TREND_TAGS.includes(raw.tag) ? raw.tag : null });
+        items.push({
+          id,
+          skip,
+          summaryKo,
+          useKo: text(raw.useKo),
+          tag: TREND_TAGS.includes(raw.tag) ? raw.tag : null,
+          picture: skip ? null : cleanFlow(raw.picture, PICTURE_ICONS),
+        });
       }
       if (items.length < minItems) {
         throw new Error(`트렌드 설명이 ${items.length}/${repos.length}개뿐`);
@@ -223,7 +297,7 @@ ${listing}
   };
 }
 
-const plainRepo = (repo) => ({ ...repo, summaryKo: null, useKo: null, tag: null, by: null });
+const plainRepo = (repo) => ({ ...repo, summaryKo: null, useKo: null, tag: null, picture: null, by: null });
 
 /** AI가 쓴 소개를 저장소에 붙인다. AI가 부적절하다고 표시한 저장소와 빈 묶음은 뺀다. */
 export function applyTrends(sections, data, by) {
@@ -236,7 +310,7 @@ export function applyTrends(sections, data, by) {
         .map((repo) => {
           const info = byId.get(repo.id);
           if (!info) return plainRepo(repo);
-          return { ...repo, summaryKo: info.summaryKo, useKo: info.useKo || null, tag: info.tag ?? null, by };
+          return { ...repo, summaryKo: info.summaryKo, useKo: info.useKo || null, tag: info.tag ?? null, picture: info.picture ?? null, by };
         }),
     }))
     .filter((section) => section.items.length > 0);

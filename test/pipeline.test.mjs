@@ -291,3 +291,103 @@ test('실행 전 확인에서 AI가 모두 탈락하면 README를 읽지 않고,
   assert.ok(latest.news.every((n) => n.by === null));
   assert.deepEqual(latest.meta.models, { openai: null, anthropic: null });
 });
+
+// ---------------------------------------------------------------- 국내 뉴스 / 해외 뉴스
+
+// pools: 이 피드의 기사가 어느 탭의 후보가 되는가
+const POOL_FEEDS = [
+  { id: 'aitimes', name: 'AI타임스', url: 'https://feeds.test/aitimes', lang: 'ko', tz: '+09:00', focus: 'ai', pools: ['world', 'kr'] },
+  { id: 'openai', name: 'OpenAI', url: 'https://feeds.test/openai', lang: 'en', focus: 'ai', pools: ['world'] },
+  { id: 'yna', name: '연합뉴스', url: 'https://feeds.test/yna', lang: 'ko', focus: 'general', pools: ['kr'] },
+];
+const YNA_BODY = rss([
+  { title: '고양시, AI 기반 교통신호 실증', link: 'https://yna.test/1', desc: 'AI로 신호를 조절한다.', date: 'Thu, 24 Dec 2026 08:30:00 +0900' },
+  { title: '오늘의 날씨', link: 'https://yna.test/2', desc: '전국이 맑다.', date: 'Thu, 24 Dec 2026 08:10:00 +0900' },
+]);
+const poolFetchText = async (url) => (url === 'https://feeds.test/yna' ? YNA_BODY : fetchText(url));
+
+// 국내 후보(최근 순): k1=yna/1(08:30), k2=aitimes/1(08:00), k3=aitimes/2(07:00). 날씨 기사는 AI와 무관해 빠진다.
+CANNED.news_kr = {
+  briefing: ['공공 분야에서 AI 실증이 늘고 있다.'],
+  picks: [
+    { id: 'k1', titleKo: '고양시, AI 교통신호 실증', summaryKo: 'AI로 신호를 조절한다.', whyKo: '교통 체증이 줄 수 있다.', tag: '공공·행정' },
+    { id: 'k2', titleKo: 'AI 기본법 시행', summaryKo: '시행령이 나왔다.', whyKo: '국내 규제의 출발점이다.', tag: '정책·규제' },
+  ],
+};
+
+test('AI 사용: 국내 뉴스는 Claude가 먼저 맡아 국내 탭에 싣고, 같은 기사는 해외 뉴스에서 뺀다', async () => {
+  const openai = fakeProvider('openai', 'gpt-test');
+  const anthropic = fakeProvider('anthropic', 'claude-test');
+  const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText, llm: createLlm({ openai, anthropic }) }));
+
+  assert.deepEqual(latest.newsKr.items.map((n) => [n.url, n.titleKo, n.whyKo, n.tag, n.by]), [
+    ['https://yna.test/1', '고양시, AI 교통신호 실증', '교통 체증이 줄 수 있다.', '공공·행정', 'claude-test'],
+    ['https://aitimes.test/1', 'AI 기본법 시행', '국내 규제의 출발점이다.', '정책·규제', 'claude-test'],
+  ]);
+  assert.deepEqual(latest.newsKr.briefing, { lines: ['공공 분야에서 AI 실증이 늘고 있다.'], by: 'claude-test' });
+
+  // 해외 쪽 AI는 n3(openai/1)와 n1(aitimes/1)을 골랐지만, aitimes/1은 국내 탭에 실렸으므로 뺀다
+  assert.deepEqual(latest.news.map((n) => n.url), ['https://openai.test/1']);
+
+  assert.deepEqual(openai.tasks.map((task) => task.name), ['news']);
+  assert.deepEqual(anthropic.tasks.map((task) => task.name).sort(), ['concept', 'news_kr', 'trends']);
+});
+
+test('AI 없이: 국내 뉴스는 국내 출처의 AI 기사를 원문 그대로 싣고, 해외 뉴스는 나머지로 채운다', async () => {
+  const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText }));
+  assert.deepEqual(latest.newsKr.items.map((n) => n.url), ['https://yna.test/1', 'https://aitimes.test/1', 'https://aitimes.test/2']);
+  assert.ok(latest.newsKr.items.every((n) => n.summaryKo === null && n.by === null));
+  assert.equal(latest.newsKr.briefing, null);
+  assert.deepEqual(latest.news.map((n) => n.url), ['https://openai.test/1']);
+});
+
+test('pools 설정이 없는 피드는 해외 뉴스 후보로만 쓴다(국내 뉴스는 비어 있음)', async () => {
+  const { latest } = await buildEdition(base());
+  assert.deepEqual(latest.newsKr, { briefing: null, items: [] });
+  assert.equal(latest.news.length, 3);
+});
+
+test('오늘의 개념을 고를 때 국내 기사 제목도 참고 자료로 준다', async () => {
+  const anthropic = fakeProvider('anthropic', 'claude-test');
+  await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText, llm: createLlm({ anthropic }) }));
+  const concept = anthropic.tasks.find((task) => task.name === 'concept');
+  assert.ok(concept.user.includes('고양시, AI 기반 교통신호 실증'));
+});
+
+// ---------------------------------------------------------------- 라인업(예전부터 많이 쓰는 것)의 별 수
+
+const LINEUP_REPOS = ['tensorflow/tensorflow', 'pytorch/pytorch'];
+const lineupFetchJson = async (url) => {
+  if (url.includes('repo%3A')) {
+    return { total_count: 2, items: [{ full_name: 'tensorflow/tensorflow', stargazers_count: 200227 }, { full_name: 'pytorch/pytorch', stargazers_count: 106284 }] };
+  }
+  return fetchJson(url);
+};
+
+test('라인업 저장소의 오늘 별 수를 받아 데이터에 싣는다', async () => {
+  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: lineupFetchJson }));
+  assert.deepEqual(latest.trends.lineupStars, { 'tensorflow/tensorflow': 200227, 'pytorch/pytorch': 106284 });
+  assert.ok(latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
+});
+
+test('라인업 별 수를 못 받아도 판은 만들고, 실패를 기록한다', async () => {
+  const failing = async (url) => {
+    if (url.includes('repo%3A')) throw new Error('HTTP 403');
+    return fetchJson(url);
+  };
+  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: failing }));
+  assert.deepEqual(latest.trends.lineupStars, {});
+  assert.ok(latest.meta.sources.failed.some((f) => f.name === 'GitHub 라인업 별 수' && f.error === 'HTTP 403'));
+  assert.equal(latest.news.length, 3);
+});
+
+test('라인업 목록을 주지 않으면 별 수를 묻지 않는다', async () => {
+  const asked = [];
+  const recording = async (url) => {
+    asked.push(url);
+    return fetchJson(url);
+  };
+  const { latest } = await buildEdition(base({ fetchJson: recording }));
+  assert.deepEqual(asked.filter((url) => url.includes('repo%3A')), []);
+  assert.deepEqual(latest.trends.lineupStars, {});
+});

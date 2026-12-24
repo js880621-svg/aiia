@@ -147,3 +147,11 @@ test('fallbackNews: AI 요약이 없을 때 소스를 번갈아 가며 고른다
   assert.deepEqual(fallbackNews(candidates, 3).map((i) => i.id), ['n1', 'n4', 'n5']);
   assert.deepEqual(fallbackNews(candidates, 5).map((i) => i.id), ['n1', 'n4', 'n5', 'n2', 'n3']);
 });
+
+test('selectCandidates: 번호 앞 글자를 바꿀 수 있다(국내 후보는 k1, k2 …)', () => {
+  const items = [
+    item({ url: 'https://example.com/ka', publishedAt: hoursAgo(1) }),
+    item({ url: 'https://example.com/kb', publishedAt: hoursAgo(2) }),
+  ];
+  assert.deepEqual(selectCandidates(items, { now: NOW, minCount: 1, idPrefix: 'k' }).map((i) => i.id), ['k1', 'k2']);
+});
