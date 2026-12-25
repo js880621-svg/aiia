@@ -34,6 +34,16 @@ async function readJson(file, fallback) {
   }
 }
 
+// 앞 판(직전 latest.json). 거기 실린 기사를 다음 날 다시 싣지 않는 데 쓴다(shown.mjs).
+// 없거나 깨져 있어도 업데이트를 멈추지 않는다: 그때는 거르지 않고 만든다.
+async function readPrevious(file) {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 // 쓰는 도중에 멈춰도 앱이 깨진 파일을 읽지 않도록, 임시 파일에 쓴 뒤 이름을 바꾼다.
 async function writeJson(file, value) {
   const temp = `${file}.tmp`;
@@ -67,6 +77,7 @@ async function main() {
     chapters: CHAPTERS.map(({ id, title }) => ({ id, title })),
     glossary: GLOSSARY,
     history,
+    previous: await readPrevious(path.join(dataDir, 'latest.json')),
     lineupRepos: LINEUP.map((entry) => entry.repo),
     fetchText,
     fetchJson,
@@ -84,6 +95,8 @@ async function main() {
   console.log(`  국내 뉴스 ${latest.newsKr.items.length}건 (AI 요약 ${summarized(latest.newsKr.items)}건)`);
   console.log(`  해외 뉴스 ${latest.news.length}건 (AI 요약 ${summarized(latest.news)}건)`);
   console.log(`  트렌드 ${repoCount}개 저장소 (그림 ${pictured}개), 라인업 별 수 ${Object.keys(latest.trends.lineupStars).length}/${LINEUP.length}개`);
+  const before = latest.shown.filter((entry) => entry.date < latest.date);
+  console.log(`  다시 싣지 않는 기사  앞선 ${before.length}일치 ${before.reduce((sum, entry) => sum + entry.urls.length, 0)}건`);
   console.log(`  개념   ${latest.concept.term} (${latest.concept.by})`);
   console.log(`  모델   GPT: ${latest.meta.models.openai ?? '사용 안 함'} / Claude: ${latest.meta.models.anthropic ?? '사용 안 함'}`);
   for (const failure of latest.meta.sources.failed) console.log(`  수집 실패  ${failure.name}: ${failure.error}`);

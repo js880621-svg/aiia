@@ -566,3 +566,121 @@ test('AI가 다루지 않은 저장소에도 종류를 알 수 있으면 일반�
   assert.equal(mcp.picture.type, 'flow');
   assert.ok(mcp.picture.steps.some((step) => /MCP/.test(step.label)), JSON.stringify(mcp.picture));
 });
+
+// ---------------------------------------------------------------- 앞선 날의 판에 실린 기사
+//
+// 하루 한 번 보는 앱이므로 어제 본 기사가 오늘 또 나오면 "업데이트가 안 됐다"로 보인다.
+// 앞선 날의 판에 실린 기사는 후보에서 빼고, 지금까지 실린 기사의 기록(shown)을 새 판에 남겨 다음 실행이 이어받게 한다.
+
+const shown = (url, title, titleKo = null) => ({ url, title, titleKo });
+
+test('앞 판이 없으면 거르지 않고, 기록은 빈 채로 남긴다', async () => {
+  const { latest } = await buildEdition(base());
+  assert.deepEqual(latest.shown, []);
+  assert.equal(latest.news.length, 3);
+});
+
+test('앞선 날의 판에 실린 기사는 다시 싣지 않고, AI에게는 이미 다룬 소식으로 알려 준다', async () => {
+  const previous = {
+    schema: 1,
+    date: '2026-12-23',
+    news: [shown('https://openai.test/1', 'A new reasoning model', '새 추론 모델 공개')],
+    newsKr: { briefing: null, items: [] },
+  };
+  const openai = fakeProvider('openai', 'gpt-test');
+  const { latest } = await buildEdition(base({ previous, llm: createLlm({ openai }) }));
+
+  const task = openai.tasks.find((t) => t.name === 'news');
+  assert.ok(!task.user.includes('제목: A new reasoning model'), '어제 실린 기사는 후보에 없어야 한다');
+  assert.ok(task.user.includes('제목: 국내 AI 기본법 시행'));
+  assert.match(task.user, /<이미 다룬 소식>\n- 새 추론 모델 공개\n<\/이미 다룬 소식>/);
+
+  // 준비된 답은 n3(이제 없는 번호)과 n1을 고른다: 없는 번호는 버려지고 n1만 실린다
+  assert.deepEqual(latest.news.map((n) => n.url), ['https://aitimes.test/1']);
+  assert.deepEqual(latest.shown, [{ date: '2026-12-23', urls: ['https://openai.test/1'], titles: ['새 추론 모델 공개'] }]);
+});
+
+test('같은 날 다시 실행하면 오늘 이미 실린 기사는 빼지 않는다. 다만 기록에는 오늘 날짜로 남겨, 내일은 빼게 한다', async () => {
+  const before = { date: '2026-12-23', urls: ['https://aitimes.test/2'], titles: ['AI 반도체 투자 확대'] };
+  const previous = {
+    schema: 1,
+    date: '2026-12-24', // 오늘(NOW의 한국 날짜) 만든 판
+    news: [shown('https://openai.test/1', 'A new reasoning model'), shown('https://gone.test/1', '지금은 피드에서 사라진 기사')],
+    newsKr: { briefing: null, items: [] },
+    shown: [before],
+  };
+  const { latest } = await buildEdition(base({ previous }));
+  assert.deepEqual(latest.news.map((n) => n.url), ['https://aitimes.test/1', 'https://openai.test/1']);
+  assert.deepEqual(latest.shown, [
+    { date: '2026-12-24', urls: ['https://openai.test/1', 'https://gone.test/1'], titles: ['A new reasoning model', '지금은 피드에서 사라진 기사'] },
+    before,
+  ]);
+});
+
+test('새 기사가 없어 이미 실린 기사를 다시 후보로 삼은 탭에는 "이미 다룬 소식"을 알리지 않는다(알리면 고를 것이 없다는 지시가 된다)', async () => {
+  const previous = {
+    schema: 1,
+    date: '2026-12-23',
+    news: [
+      shown('https://aitimes.test/1', '국내 AI 기본법 시행'),
+      shown('https://aitimes.test/2', 'AI 반도체 투자 확대'),
+      shown('https://openai.test/1', 'A new reasoning model'),
+    ],
+    newsKr: { briefing: null, items: [] },
+  };
+  const openai = fakeProvider('openai', 'gpt-test');
+  const { latest } = await buildEdition(base({ previous, llm: createLlm({ openai }) }));
+  const task = openai.tasks.find((t) => t.name === 'news');
+  assert.ok(task.user.includes('제목: A new reasoning model'), '다시 후보가 되어야 한다');
+  assert.ok(!task.user.includes('이미 다룬 소식'), task.user.slice(0, 400));
+  assert.equal(latest.news.length, 2, 'AI가 고른 대로 실린다(원문 목록으로 떨어지지 않는다)');
+  assert.ok(latest.news.every((n) => n.by === 'gpt-test'));
+});
+
+test('이어 달리기: 오늘 만든 판을 다음 날 앞 판으로 넘기면, 오늘 실린 기사는 다음 날 실리지 않는다', async () => {
+  const first = await buildEdition(base());
+  assert.equal(first.latest.news.length, 3);
+
+  // 다음 날: 피드에는 어제 기사 셋이 그대로 있고 새 기사가 하나 더 있다
+  const nextDay = {
+    ...FEED_BODIES,
+    'https://feeds.test/aitimes': rss([
+      { title: '새로 나온 기사', link: 'https://aitimes.test/3', desc: '오늘 아침 소식.', date: '2026-12-25 08:00:00' },
+      { title: '국내 AI 기본법 시행', link: 'https://aitimes.test/1', desc: '시행령이 발표됐다.', date: '2026-12-24 08:00:00' },
+      { title: 'AI 반도체 투자 확대', link: 'https://aitimes.test/2', desc: '투자 계획 발표.', date: '2026-12-24 07:00:00' },
+    ]),
+  };
+  const second = await buildEdition(
+    base({
+      now: new Date('2026-12-25T00:30:00.000Z'),
+      previous: JSON.parse(JSON.stringify(first.latest)), // 파일에 썼다가 다시 읽은 것과 같게
+      fetchText: async (url) => nextDay[url] ?? fetchText(url),
+    }),
+  );
+  assert.deepEqual(second.latest.news.map((n) => n.url), ['https://aitimes.test/3']);
+  assert.deepEqual(second.latest.shown.map((entry) => [entry.date, entry.urls.length]), [['2026-12-24', 3]]);
+});
+
+test('새 기사가 하나도 없는 날은 탭을 비우지 않고 이미 실린 기사를 다시 후보로 삼는다', async () => {
+  const previous = {
+    schema: 1,
+    date: '2026-12-23',
+    news: ['https://aitimes.test/1', 'https://aitimes.test/2', 'https://openai.test/1'].map((url) => shown(url, 't')),
+    newsKr: { briefing: null, items: [] },
+  };
+  const { latest } = await buildEdition(base({ previous }));
+  assert.equal(latest.news.length, 3);
+  assert.ok(latest.meta.warnings.some((w) => /해외 뉴스: 새로 수집된 기사가 없어/.test(w)), latest.meta.warnings.join(' | '));
+});
+
+test('국내 뉴스도 앞선 날에 실린 기사는 다시 싣지 않는다', async () => {
+  const feeds = [{ id: 'krwire', name: '국내 통신', url: 'https://feeds.test/aitimes', lang: 'ko', tz: '+09:00', focus: 'ai', pools: ['kr'] }];
+  const previous = {
+    schema: 1,
+    date: '2026-12-23',
+    news: [],
+    newsKr: { briefing: null, items: [shown('https://aitimes.test/1', '국내 AI 기본법 시행')] },
+  };
+  const { latest } = await buildEdition(base({ feeds, previous }));
+  assert.deepEqual(latest.newsKr.items.map((n) => n.url), ['https://aitimes.test/2']);
+});

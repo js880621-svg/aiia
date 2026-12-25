@@ -2,6 +2,7 @@
 // 네트워크와 AI는 바깥에서 주입받는다(테스트에서 가짜로 바꿀 수 있게).
 import { parseFeed } from './feeds.mjs';
 import { selectCandidates, looksForeign, sameStory } from './news.mjs';
+import { coveredTitles, notShown, shownRecord } from './shown.mjs';
 import { buildTrendQueries, searchUrl, readmeUrl, selectTrends, cleanReadme } from './github.mjs';
 import { lineupSearchUrls, starsFromSearch } from './lineup.mjs';
 import { briefError } from './redact.mjs';
@@ -38,7 +39,10 @@ const notIn = (published) => {
   return (item) => !same(item);
 };
 
-export async function buildEdition({ now, feeds, chapters, glossary, history = [], lineupRepos = [], fetchText, fetchJson, llm }) {
+/**
+ * @param previous 직전에 만든 판(latest.json의 내용). 거기 실린 기사는 다시 싣지 않는다. 없으면 null.
+ */
+export async function buildEdition({ now, feeds, chapters, glossary, history = [], previous = null, lineupRepos = [], fetchText, fetchJson, llm }) {
   const date = kstDate(now);
   const ok = [];
   const failed = [];
@@ -63,8 +67,26 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   // 피드마다 기사가 어느 탭의 후보가 되는지 정해져 있다(pools). 설정이 없으면 해외 뉴스 후보다.
   const poolsOf = new Map(feeds.map((feed) => [feed.id, feed.pools ?? ['world']]));
   const inPool = (pool) => (item) => poolsOf.get(item.sourceId)?.includes(pool);
-  const candidates = selectCandidates(items.filter(inPool('world')), { now });
-  const krCandidates = selectCandidates(items.filter(inPool('kr')), { now, idPrefix: 'k', perSource: 5, limit: 45 });
+  // 앞선 날의 판에 실린 기사는 후보에서 뺀다. 후보는 지난 36시간에서 고르므로, 빼지 않으면 어제 실린 기사가
+  // 오늘도 뽑혀 "업데이트가 안 된 것"처럼 보인다(shown.mjs). 같은 사건을 다른 매체가 다시 쓴 기사는 주소로는
+  // 걸러지지 않으므로, 앞선 날에 다룬 제목(covered)을 AI에게 알려 가려내게 한다.
+  const shown = shownRecord(previous, date);
+  const fresh = notShown(shown, date);
+  const covered = coveredTitles(shown, date);
+  const pickCandidates = (pool, label, options) => {
+    const pooled = items.filter(inPool(pool));
+    const unseen = selectCandidates(pooled.filter(fresh), options);
+    if (unseen.length > 0) return { list: unseen, covered };
+    // 새 기사가 하나도 없는 날: 탭을 비우지 않고 이미 실린 기사를 다시 후보로 삼는다. 이때 그 기사들이 곧
+    // "이미 다룬 소식"이므로, 제목을 알리며 "새 내용이 있을 때만 고르라"고 하면 고를 것이 없어진다. 알리지 않는다.
+    const all = selectCandidates(pooled, options);
+    if (all.length > 0) warnings.push(`${label}: 새로 수집된 기사가 없어 앞선 날에 실린 기사를 다시 실었습니다.`);
+    return { list: all, covered: [] };
+  };
+  const worldPick = pickCandidates('world', '해외 뉴스', { now });
+  const krPick = pickCandidates('kr', '국내 뉴스', { now, idPrefix: 'k', perSource: 5, limit: 45 });
+  const candidates = worldPick.list;
+  const krCandidates = krPick.list;
 
   // 2) GitHub 검색. 분당 요청 수 제한이 빡빡해서 차례로 부른다.
   const rawRepos = [];
@@ -142,11 +164,11 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   // 뉴스는 국내 → 해외 순서로 맡긴다. 국내 탭에 싣기로 한 기사를 해외 후보에서 미리 빼야
   // 같은 기사가 두 탭에 나오지 않고, 해외 탭의 건수와 "오늘의 흐름"이 실제 목록과 어긋나지 않는다.
   async function newsWork() {
-    const krOut = krCandidates.length > 0 ? await llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: KR_NEWS_LIMIT })) : null;
+    const krOut = krCandidates.length > 0 ? await llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: KR_NEWS_LIMIT, covered: krPick.covered })) : null;
     const krByAi = krOut ? applyNews(krCandidates, krOut.data, krOut.by, KR_NEWS_LIMIT) : null;
 
     const worldCandidates = krByAi ? candidates.filter(notIn(krByAi.news)) : candidates;
-    const newsOut = worldCandidates.length > 0 ? await llm.run(NEWS_ORDER, newsTask(worldCandidates, { date })) : null;
+    const newsOut = worldCandidates.length > 0 ? await llm.run(NEWS_ORDER, newsTask(worldCandidates, { date, covered: worldPick.covered })) : null;
     const worldByAi = newsOut ? applyNews(worldCandidates, newsOut.data, newsOut.by) : null;
 
     // AI가 못 한 쪽은 원문 그대로 싣는다. 내용을 판단할 수 없으므로 매체와 제목으로 어림잡아 나눈다:
@@ -198,6 +220,7 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
         sources: { ok, failed },
         warnings: [...warnings, ...llm.warnings],
       },
+      shown, // 지금까지의 판에 실린 기사. 다음 실행이 다시 고르지 않도록 남기는 기록이다(앱은 쓰지 않는다)
     },
     concepts: recordConcept(history, concept),
   };

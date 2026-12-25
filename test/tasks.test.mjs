@@ -227,6 +227,21 @@ test('krNewsTask: 프롬프트에 모든 후보의 id·제목·발췌가 들어�
   }
 });
 
+test('뉴스 과제: 앞선 날에 이미 다룬 소식을 주면, 그 제목들과 "같은 사건은 새 내용이 있을 때만 고른다"는 지시가 후보보다 앞에 들어간다', () => {
+  const covered = ['새 추론 모델 공개', 'AI 기본법 시행'];
+  const tasks = [newsTask(CANDIDATES, { date: '2026-12-24', covered }), krNewsTask(KR_CANDIDATES, { date: '2026-12-24', covered })];
+  for (const task of tasks) {
+    assert.match(task.user, /<이미 다룬 소식>\n- 새 추론 모델 공개\n- AI 기본법 시행\n<\/이미 다룬 소식>/, task.name);
+    assert.match(task.user, /새로 밝혀진 내용이 있을 때만/, task.name);
+    assert.ok(task.user.indexOf('<이미 다룬 소식>') < task.user.indexOf('<후보>'), task.name);
+  }
+});
+
+test('뉴스 과제: 이미 다룬 소식이 없으면 그 대목을 넣지 않는다', () => {
+  const tasks = [newsTask(CANDIDATES, { date: '2026-12-24' }), krNewsTask(KR_CANDIDATES, { date: '2026-12-24', covered: [] })];
+  for (const task of tasks) assert.ok(!task.user.includes('이미 다룬 소식'), task.name);
+});
+
 test('krNewsTask.validate: 후보에 없는 id·중복·빈 요약은 버리고, 국내용 분류가 아니면 분류를 비운다', () => {
   const { validate } = krNewsTask(KR_CANDIDATES, { date: '2026-12-24' });
   const result = validate({

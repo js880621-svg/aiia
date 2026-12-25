@@ -287,6 +287,16 @@ test('화면 코드: 어느 화면을 그릴지와 검색할 개념은 테스트
   assert.match(main, /concepts: allConcepts\(state\.latest, state\.concepts\)/);
 });
 
+// 판을 받는 흐름(다시 받아 보기, 읽는 중에는 목록을 바꾸지 않기)은 test/main.test.mjs가 화면 코드를 실제로 돌려서 본다.
+// 여기서는 그 테스트가 볼 수 없는 것, 곧 워커와 화면이 같은 표시 이름을 쓰는지만 본다(그 테스트는 워커를 흉내 낸다).
+test('화면 코드: 워커가 "저장해 둔 판"에 붙이는 표시와 화면이 찾는 표시가 같다', () => {
+  const mark = /const SAVED_MARK = '([^']+)';/;
+  assert.ok(mark.exec(sw)?.[1], 'sw.js에 표시 이름이 있어야 한다');
+  assert.equal(mark.exec(main)?.[1], mark.exec(sw)[1]);
+  assert.equal(mark.exec(sw)[1], 'X-AIIA-Saved', 'test/main.test.mjs와 test/sw.test.mjs가 쓰는 이름과도 같아야 한다');
+  assert.match(main, /saved: response\.headers\.has\(SAVED_MARK\)/);
+});
+
 // ---------------------------------------------------------------- 업데이트 작업의 이음매
 
 test('업데이트 작업: 키에 섞인 공백·줄바꿈을 떼어 낸 뒤에 AI 연결을 만든다', () => {
@@ -296,3 +306,9 @@ test('업데이트 작업: 키에 섞인 공백·줄바꿈을 떼어 낸 뒤에 
   assert.ok(clean < run.indexOf('createAnthropicProvider({') && clean < run.indexOf('createOpenAIProvider({'));
 });
 
+test('업데이트 작업: 앞 판(직전 latest.json)을 읽어 넘긴다. 못 읽어도 판은 만든다', () => {
+  const run = readFileSync(new URL('../updater/run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /previous: await readPrevious\(path\.join\(dataDir, 'latest\.json'\)\)/);
+  const reader = run.slice(run.indexOf('async function readPrevious('), run.indexOf('// 쓰는 도중에 멈춰도'));
+  assert.match(reader, /catch \{\s*return null;/, '앞 판이 없거나 깨져 있어도 업데이트를 멈추지 않는다');
+});

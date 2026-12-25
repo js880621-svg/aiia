@@ -23,6 +23,7 @@ const OUR_CACHES = /^aiia-/; // 같은 주소(예: 계정.github.io)를 쓰는 �
 const LEGACY_SHELL = /^aiia-shell-v\d+$/; // 예전 방식 워커가 쓰던 저장소(aiia-shell-v1, v2). 지금 방식의 이름은 aiia-shell-<지문>
 const DATA_FILES = ['./data/latest.json', './data/concepts.json'];
 const DATA_TIMEOUT = 8000; // 새 판을 이 시간 안에 못 받으면 저장해 둔 판으로 먼저 답한다(느린 연결 대비)
+const SAVED_MARK = 'X-AIIA-Saved'; // 저장해 둔 판으로 답할 때 붙이는 표시. 화면(src/main.js)이 이것을 보고 조금 뒤에 다시 받아 본다
 const SCOPE = new URL('./', self.location.href).href; // 이 앱의 폴더 주소
 
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -127,6 +128,14 @@ async function fromShell(event, file) {
   return fetch(event.request);
 }
 
+// 저장해 둔 판에 "네트워크에서 새로 받은 것이 아님" 표시를 붙인다. 표시가 없으면 화면은 이 판을 방금 확인한
+// 최신 판으로 알고 한동안 다시 받지 않아서, 새 판이 올라와 있어도 어제 판에 머문다.
+function markSaved(saved) {
+  const headers = new Headers(saved.headers);
+  headers.set(SAVED_MARK, '1');
+  return new Response(saved.body, { status: saved.status, statusText: saved.statusText, headers });
+}
+
 async function freshEdition(event, file) {
   const cache = await caches.open(DATA_CACHE);
   const saved = await cache.match(file);
@@ -145,7 +154,7 @@ async function freshEdition(event, file) {
     setTimeout(resolve, DATA_TIMEOUT, null);
   });
   const fresh = await Promise.race([settled, timeout]);
-  return fresh && fresh.ok ? fresh : saved;
+  return fresh && fresh.ok ? fresh : markSaved(saved);
 }
 
 self.addEventListener('fetch', (event) => {

@@ -46,8 +46,20 @@ function newsItem(candidate, extra = {}) {
 }
 
 // 해외·국내 뉴스 과제는 고르는 기준, 분류, 쓰는 관점만 다르고 형태는 같다.
-function buildNewsTask(candidates, { name, date, limit, tags, minPicks, intro, criteria, summaryGuide, whyGuide, briefingGuide }) {
+function buildNewsTask(candidates, { name, date, limit, tags, minPicks, intro, criteria, summaryGuide, whyGuide, briefingGuide, covered = [] }) {
   const known = new Set(candidates.map((candidate) => candidate.id));
+  // 앞선 날의 판에서 이미 다룬 소식의 제목. 같은 주소의 기사는 후보에서 이미 빠져 있지만, 다른 매체가 같은 사건을
+  // 다시 쓴 기사는 후보에 남아 있다. 독자에게는 같은 소식이므로, 새 내용이 없으면 고르지 않게 한다.
+  const coveredNote =
+    covered.length > 0
+      ? `
+
+아래 <이미 다룬 소식>은 독자가 어제까지 이 앱에서 이미 읽은 기사의 제목입니다. 같은 사건을 다시 다룬 기사는 새로 밝혀진 내용이 있을 때만 고르고, 그때는 summaryKo에 무엇이 새로 나왔는지를 씁니다.
+
+<이미 다룬 소식>
+${covered.map((title) => `- ${title}`).join('\n')}
+</이미 다룬 소식>`
+      : '';
   const sampleId = candidates[0]?.id ?? 'n1';
   const listing = candidates
     .map((candidate) =>
@@ -66,7 +78,7 @@ function buildNewsTask(candidates, { name, date, limit, tags, minPicks, intro, c
 
 ${intro}
 
-${criteria}
+${criteria}${coveredNote}
 
 기사마다 쓸 것:
 - id: 후보의 번호 (예: ${sampleId})
@@ -129,11 +141,12 @@ ${listing}
 }
 
 /** 해외 뉴스: 세계 AI 소식(모델, 제품, 연구, 정책, 산업). */
-export function newsTask(candidates, { date, limit = 12 } = {}) {
+export function newsTask(candidates, { date, limit = 12, covered = [] } = {}) {
   return buildNewsTask(candidates, {
     name: 'news',
     date,
     limit,
+    covered,
     tags: WORLD_TAGS,
     minPicks: Math.min(3, Math.ceil(candidates.length / 2)),
     intro: `아래는 최근 수집한 AI 관련 기사 후보 ${candidates.length}개입니다. 이 가운데 AI를 학습하는 사람이 오늘 알아 둘 만한 세계 AI 소식을 중요한 순서대로 최대 ${limit}개 고르고 정리해 주세요.`,
@@ -146,11 +159,12 @@ export function newsTask(candidates, { date, limit = 12 } = {}) {
 }
 
 /** 국내 뉴스: 지금 한국에서 AI가 어떻게 쓰이고 있고 어떤 영향을 주는지. */
-export function krNewsTask(candidates, { date, limit = 8 } = {}) {
+export function krNewsTask(candidates, { date, limit = 8, covered = [] } = {}) {
   return buildNewsTask(candidates, {
     name: 'news_kr',
     date,
     limit,
+    covered,
     tags: KR_TAGS,
     // "기준에 맞는 기사가 적으면 적게 골라도 된다"고 시키므로 하나만 골라도 받아들인다.
     // 하나도 못 고른 답은 고장으로 보고 다른 AI에게 넘긴다(후보가 수십 개인데 하나도 없을 리는 드물다).

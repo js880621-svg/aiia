@@ -8,6 +8,7 @@ import { CHAPTERS } from './curriculum.js';
 import { ICONS, ICON_NAMES } from './icons.js';
 import { LINEUP } from './lineup.js';
 import { checkPicture, describePicture } from './picture.js';
+import { createRetry } from './retry.js';
 import { loadDone, markReloaded, pickStorage, reloadedRecently, saveResume, takeResume, toggleDone } from './store.js';
 import {
   allConcepts,
@@ -33,6 +34,7 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const RELOAD_AFTER = 15 * 60 * 1000; // 앱으로 돌아왔을 때 이만큼 지났으면 새 판이 있는지 확인한다
 const RELOAD_GAP = 60 * 1000; // 화면을 스스로 새로 읽은 뒤 이만큼 지나기 전에는 다시 스스로 새로 읽지 않는다
+const SAVED_MARK = 'X-AIIA-Saved'; // 서비스 워커(sw.js)가 저장해 둔 판으로 답할 때 붙이는 표시
 const TAB_TITLES = { kr: '국내 뉴스', world: '해외 뉴스', trends: '트렌드', study: '학습', search: '검색', about: '소개' };
 
 const main = document.getElementById('main');
@@ -53,6 +55,7 @@ const state = {
   concepts: [],
   error: null,
   loadedAt: 0,
+  unconfirmed: false, // 지난번에 새 판을 네트워크에서 받지 못했다(저장해 둔 판을 보여 주는 중이거나 오류 화면)
   done: loadDone(storage),
   index: [],
 };
@@ -206,25 +209,36 @@ function card({ rank = null, head, picture = null, text }) {
 
 // ---------------------------------------------------------------- 데이터
 
+/** 받은 내용(data)과, 그것이 서비스 워커가 저장해 둔 판인지(saved: 연결이 끊겼거나 느려 새 판을 받지 못했다)를 돌려준다. */
 async function fetchJson(path) {
   const response = await fetch(path, { cache: 'no-cache' });
   if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
-  return response.json();
+  return { data: await response.json(), saved: response.headers.has(SAVED_MARK) };
 }
 
-async function loadData() {
+// 새 판을 받지 못했을 때 조금 뒤에 다시 받아 보는 시간표(retry.js).
+// 앱으로 돌아온 순간에는 휴대폰의 연결이 아직 잡히지 않은 일이 흔해서, 한 번 받아 보고 말면 어제 판에 머문다.
+const retry = createRetry({
+  schedule: (task, ms) => window.setTimeout(task, ms),
+  cancel: (id) => window.clearTimeout(id),
+  run: () => refreshQuietly(),
+});
+
+async function fetchEdition() {
+  let confirmed = false; // 이번에 네트워크에서 판을 받았는가
   try {
-    const latest = await fetchJson('./data/latest.json');
+    const { data: latest, saved } = await fetchJson('./data/latest.json');
     const problem = checkEdition(latest);
     if (problem) throw new Error(problem);
     state.latest = latest;
     state.error = null;
+    confirmed = !saved;
   } catch (error) {
     // 이미 보여 주던 판이 있으면 그대로 두고, 없을 때만 오류 화면을 보인다.
     if (!state.latest) state.error = error;
   }
   try {
-    const concepts = await fetchJson('./data/concepts.json');
+    const { data: concepts } = await fetchJson('./data/concepts.json');
     state.concepts = Array.isArray(concepts) ? concepts.filter((concept) => concept !== null && typeof concept === 'object') : [];
   } catch {
     // 지난 개념 목록은 없어도 나머지 화면을 쓸 수 있으므로 비워 두고 넘어간다.
@@ -237,11 +251,26 @@ async function loadData() {
   }
   state.loading = false;
   state.loadedAt = Date.now();
+  // 받지 못했으면 조금 뒤에 다시 받아 본다. 받았으면 걸어 둔 것을 거둔다.
+  state.unconfirmed = !confirmed;
+  retry.settle(confirmed);
+}
+
+// 판을 받는다. 받는 중에 또 부르면(다시 받아 보기와 "앱으로 돌아옴"이 겹칠 때) 같은 일을 함께 기다린다.
+// 따로따로 받으면 늦게 끝난 쪽의 옛 답이 먼저 끝난 쪽의 새 판을 덮어쓸 수 있다.
+let loadingData = null;
+function loadData() {
+  loadingData ??= fetchEdition().finally(() => {
+    loadingData = null;
+  });
+  return loadingData;
 }
 
 // ---------------------------------------------------------------- 공통 조각
 
 function renderHeader() {
+  // 받아 두고 아직 그리지 않은 새 판이 있으면(아래 editionWaiting), 보이는 목록과 맞지 않게 이 줄만 먼저 바꾸지 않는다.
+  if (editionWaiting) return;
   if (!state.latest) {
     editionEl.textContent = '';
     statusEl.textContent = state.loading ? '불러오는 중' : '';
@@ -253,6 +282,7 @@ function renderHeader() {
   if (fresh.stale) parts.push('새 판이 늦어지고 있습니다');
   parts.push(fresh.text);
   if (!navigator.onLine) parts.push('오프라인');
+  else if (state.unconfirmed) parts.push('저장해 둔 판'); // 새 판을 받지 못했다. 곧 다시 받아 본다
   editionEl.textContent = editionLabel(state.latest.date);
   statusEl.textContent = parts.join(' · ');
   statusEl.classList.toggle('is-stale', fresh.stale);
@@ -984,6 +1014,7 @@ function render() {
   if (currentKey !== null && !sameRoute) scrollMemory.set(currentKey, scrollY);
   if (resume && resume.key !== key) resume = null; // 새로 읽기 전과 다른 화면이다
 
+  editionWaiting = false; // 지금 그리는 것이 받아 둔 가장 새 판이다
   renderHeader();
   main.replaceChildren(buildView(route));
   for (const link of tabLinks) {
@@ -1027,6 +1058,52 @@ async function reload() {
   render();
   await loadData();
   renderAfterLoad();
+}
+
+// 받아 온 새 판을 그린다. 다른 판의 "같은 자리"는 뜻이 없으므로 처음부터 보여 준다.
+// 판과 무관한 화면(기초 과정, 각 장)은 머리글만 고치고 자리도 그대로 둔다.
+function drawNewEdition() {
+  editionWaiting = false;
+  renderAfterLoad();
+  if (!showsEdition(parseRoute(window.location.hash))) return;
+  window.scrollTo(0, 0);
+  rememberPlace(); // 앱이 가려진 동안 그렸다면, 가려질 때 적어 둔 자리는 옛 판의 것이다
+}
+
+// 새 판이 있는지 받아 보고, 판이 바뀌었으면 바로 화면에 반영한다(반영했으면 true). 앱으로 막 돌아왔을 때 쓴다.
+async function refresh() {
+  const before = state.latest?.generatedAt;
+  await loadData();
+  if (state.latest?.generatedAt === before) return false;
+  drawNewEdition();
+  return true;
+}
+
+// 읽는 사람을 건드리지 않고 새 판 반영하기.
+//
+// 다시 받아 보기(시간표, 연결이 돌아옴)는 사용자가 읽고 있는 도중에 끝난다. 아래로 내려가 읽는 중에 목록을 통째로
+// 바꾸면 보던 기사가 사라지고, 누르려던 자리에 다른 기사가 온다. 그래서 맨 위 줄(업데이트 시각)이 보이는 동안에만
+// 바로 바꾸고(무엇이 바뀌었는지 눈에 보인다), 아니면 받아 두기만 했다가 맨 위로 돌아오거나 다른 화면으로 가거나
+// 앱이 가려질 때 그린다.
+let editionWaiting = false; // 새 판을 받아 두었지만 아직 그리지 않았다
+
+const topInView = () => statusEl.getBoundingClientRect().bottom > 0;
+
+async function refreshQuietly() {
+  const before = state.latest?.generatedAt;
+  await loadData();
+  if (state.latest?.generatedAt === before) {
+    renderHeader(); // 판은 그대로여도 맨 위 줄의 "저장해 둔 판" 표시는 바뀌었을 수 있다
+    return;
+  }
+  const reading = showsEdition(parseRoute(window.location.hash)) && document.visibilityState === 'visible' && !topInView();
+  if (reading) editionWaiting = true;
+  else drawNewEdition();
+}
+
+/** 받아 두기만 한 새 판이 있으면 그린다. */
+function showWaitingEdition() {
+  if (editionWaiting) drawNewEdition();
 }
 
 // 지금 보고 있는 화면과 자리를 적어 둔다. 화면을 새로 읽으면(새 버전 반영, 브라우저가 가려 둔 탭을 되살릴 때) 여기로 돌아온다.
@@ -1110,13 +1187,31 @@ async function startWorker() {
 // ---------------------------------------------------------------- 듣는 귀
 
 window.addEventListener('hashchange', render);
-window.addEventListener('online', renderHeader);
+window.addEventListener('online', async () => {
+  // 연결이 돌아왔다. 새 판을 받지 못한 채였다면(저장해 둔 판, 오류 화면) 기다리지 않고 지금 다시 받아 본다.
+  if (state.unconfirmed || !state.latest) {
+    retry.reset();
+    await refreshQuietly();
+    return;
+  }
+  renderHeader();
+});
 window.addEventListener('offline', renderHeader);
+// 받아 두기만 한 새 판은 맨 위 줄이 다시 보일 때 그린다.
+window.addEventListener(
+  'scroll',
+  () => {
+    if (editionWaiting && topInView()) showWaitingEdition();
+  },
+  { passive: true },
+);
 window.addEventListener('pagehide', rememberPlace);
 
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') {
-    // 앱이 가려진다. 휴대폰은 가려 둔 앱을 말없이 닫기도 하므로 보던 자리를 지금 적어 둔다.
+    // 앱이 가려진다. 받아 두기만 한 새 판이 있으면 지금 그린다: 돌아오면 새 판의 처음부터 보인다.
+    showWaitingEdition();
+    // 휴대폰은 가려 둔 앱을 말없이 닫기도 하므로 보던 자리를 지금 적어 둔다.
     rememberPlace();
     if (newVersionReady) reloadApp();
     return;
@@ -1125,18 +1220,16 @@ document.addEventListener('visibilitychange', async () => {
     reloadApp(); // 가려질 때 새로 읽지 못한 경우
     return;
   }
+  showWaitingEdition(); // 가려질 때 그리지 못한 경우
   // 앱을 닫지 않고 며칠씩 쓰는 경우에도 새 배포를 알아채도록, 돌아올 때마다 확인을 부탁한다.
   workers?.getRegistration().then((registration) => registration?.update()).catch(() => {});
 
-  // 한참 지나 돌아왔으면 새 판을 받아 온다. 날이 바뀌었으면 오늘의 학습도 새 묶음으로 넘어간다.
+  // 한참 지나 돌아왔으면 새 판을 받아 온다. 지난번에 새 판을 받지 못했으면(저장해 둔 판을 보여 주는 중) 기다리지 않고
+  // 바로 다시 받는다. 날이 바뀌었으면 오늘의 학습도 새 묶음으로 넘어간다.
   const dayChanged = renderedDay !== todayInKorea();
-  if (Date.now() - state.loadedAt >= RELOAD_AFTER) {
-    const before = state.latest?.generatedAt;
-    await loadData();
-    if (state.latest?.generatedAt !== before) {
-      renderAfterLoad();
-      return;
-    }
+  if (state.unconfirmed || !state.latest || Date.now() - state.loadedAt >= RELOAD_AFTER) {
+    retry.reset();
+    if (await refresh()) return;
   }
   if (dayChanged && isStudyHome(parseRoute(window.location.hash))) render();
   else renderHeader();

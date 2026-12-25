@@ -1,0 +1,466 @@
+// 화면 코드(app/src/main.js)를 가짜 화면에서 실제로 돌려 본다. 보는 것은 "판을 받는 흐름"뿐이다:
+// 새 판을 받지 못했을 때 다시 받아 보기, 연결이 돌아왔을 때, 앱으로 돌아왔을 때, 읽는 중에는 목록을 바꾸지 않기.
+// 화면이 어떻게 보이는지는 브라우저에서 확인한다. 여기서는 요청 횟수, 걸어 둔 시간표, 맨 위 줄, 그려진 목록이 어느 판인지를 본다.
+//
+// main.js는 불러오는 순간 화면을 그리기 시작하므로, 경우마다 가짜 화면을 새로 만들고 main.js를 새로 불러온다.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const MAIN = new URL('../app/src/main.js', import.meta.url).href;
+const realNow = Date.now;
+const MINUTE = 60 * 1000;
+
+// ---------------------------------------------------------------- 시험용 판
+
+function edition(date, generatedAt, word) {
+  const item = (id, title) => ({
+    id,
+    title,
+    titleKo: title,
+    summaryKo: '요약입니다.',
+    whyKo: null,
+    tag: null,
+    snippet: '',
+    url: `https://news.test/${id}`,
+    source: '시험 매체',
+    lang: 'ko',
+    publishedAt: generatedAt,
+    by: 'gpt-test',
+  });
+  return {
+    schema: 1,
+    date,
+    generatedAt,
+    briefing: null,
+    news: [item('n1', `${word} 해외 기사`)],
+    newsKr: { briefing: null, items: [item('k1', `${word} 국내 기사`)] },
+    trends: { sections: [], lineupStars: {} },
+    concept: {
+      term: `${word} 개념`,
+      oneLine: '한 줄 설명.',
+      body: ['본문.'],
+      analogy: '비유.',
+      chapter: null,
+      quiz: { q: '문제?', choices: ['가', '나'], answer: 0, why: '풀이.' },
+      date,
+      by: 'gpt-test',
+    },
+    meta: { models: { openai: 'gpt-test', anthropic: null }, sources: { ok: [], failed: [] }, warnings: [] },
+  };
+}
+const OLD = edition('2026-12-24', '2026-12-24T14:33:00.000Z', '어제');
+const NEW = edition('2026-12-25', '2026-12-24T20:52:00.000Z', '오늘');
+const SAVED_LABEL = '저장해 둔 판';
+
+// ---------------------------------------------------------------- 가짜 화면
+
+class El {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.attrs = {};
+    this.dataset = {};
+    this.listeners = {};
+    this.className = '';
+    this.textContent = '';
+    this.value = '';
+    this.draws = 0;
+    this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  }
+  setAttribute(key, value) {
+    this.attrs[key] = value;
+  }
+  removeAttribute(key) {
+    delete this.attrs[key];
+  }
+  addEventListener(type, listener) {
+    (this.listeners[type] ??= []).push(listener);
+  }
+  append(...kids) {
+    this.children.push(...kids);
+  }
+  prepend(...kids) {
+    this.children.unshift(...kids);
+  }
+  replaceChildren(...kids) {
+    this.children = kids;
+    this.draws += 1;
+  }
+  querySelector() {
+    return new El('x');
+  }
+  querySelectorAll() {
+    return [];
+  }
+  getBoundingClientRect() {
+    return { top: 0, bottom: 0 };
+  }
+  focus() {}
+  blur() {}
+  remove() {}
+  /** 이 요소 아래에 그려진 글자 전부 */
+  get text() {
+    return [this.textContent, ...this.children.map((kid) => (typeof kid === 'string' ? kid : kid.text))].join(' ');
+  }
+}
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: (key) => data.delete(key),
+  };
+}
+
+const turn = () => new Promise((resolve) => setImmediate(resolve));
+async function settle() {
+  for (let i = 0; i < 20; i += 1) await turn();
+}
+
+let cases = 0;
+
+/**
+ * 앱을 연다. plan은 latest.json 요청에 차례로 내줄 답이다:
+ *   { fresh: 판 }   네트워크에서 받은 새 판
+ *   { saved: 판 }   서비스 워커가 저장해 둔 판으로 답함(새 판을 받지 못했다는 표시가 붙는다)
+ *   { status: 503 } 서버 오류
+ *   { fail: true }  연결 실패
+ *   gate: 약속     이 약속이 끝날 때까지 답을 미룬다(받는 중인 상태를 만든다)
+ * plan이 바닥나면 연결 실패로 답한다.
+ */
+async function open(t, plan, { hash = '#/kr' } = {}) {
+  cases += 1;
+  const timers = new Map();
+  let nextTimer = 1;
+  const elements = new Map();
+  const listeners = { document: {}, window: {} };
+  const el = (id) => {
+    if (!elements.has(id)) elements.set(id, Object.assign(new El('div'), { id }));
+    return elements.get(id);
+  };
+
+  const world = {
+    now: Date.parse('2026-12-25T05:00:00.000Z'),
+    scrollY: 0,
+    requests: 0, // latest.json을 요청한 횟수
+    plan: [...plan],
+    status: () => el('status').textContent,
+    editionLabel: () => el('edition').textContent,
+    screen: () => el('main').text,
+    draws: () => el('main').draws,
+    /** 걸려 있는 일들이 기다리는 시간 */
+    waiting: () => [...timers.values()].map((timer) => timer.ms),
+    /** 걸려 있는 일을 실행한다(그 시간이 지났다) */
+    async fire() {
+      const [[id, timer]] = [...timers];
+      timers.delete(id);
+      timer.task();
+      await settle();
+    },
+    async emit(target, type) {
+      for (const listener of listeners[target][type] ?? []) listener({});
+      await settle();
+    },
+    online: () => world.emit('window', 'online'),
+    async show() {
+      globalThis.document.visibilityState = 'visible';
+      await world.emit('document', 'visibilitychange');
+    },
+    async hide() {
+      globalThis.document.visibilityState = 'hidden';
+      await world.emit('document', 'visibilitychange');
+    },
+    async scroll(y) {
+      world.scrollY = y;
+      await world.emit('window', 'scroll');
+    },
+    async go(nextHash) {
+      globalThis.window.location.hash = nextHash;
+      await world.emit('window', 'hashchange');
+    },
+  };
+
+  // 맨 위 줄(업데이트 시각)은 문서의 위쪽 40~60px에 있다: 그보다 더 내려가면 화면에서 보이지 않는다
+  el('status').getBoundingClientRect = () => ({ top: 40 - world.scrollY, bottom: 60 - world.scrollY });
+
+  globalThis.document = {
+    visibilityState: 'visible',
+    activeElement: null,
+    title: '',
+    getElementById: el,
+    querySelectorAll: () => [],
+    createElement: (tag) => new El(tag),
+    createElementNS: (ns, tag) => new El(tag),
+    addEventListener: (type, listener) => (listeners.document[type] ??= []).push(listener),
+  };
+  globalThis.window = {
+    localStorage: memoryStorage(),
+    sessionStorage: memoryStorage(),
+    location: { hash, reload() {} },
+    history: {},
+    get scrollY() {
+      return world.scrollY;
+    },
+    scrollTo(x, y) {
+      world.scrollY = typeof x === 'object' ? (x.top ?? 0) : y;
+    },
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (type, listener) => (listeners.window[type] ??= []).push(listener),
+    setTimeout(task, ms) {
+      const id = nextTimer;
+      nextTimer += 1;
+      timers.set(id, { task, ms });
+      return id;
+    },
+    clearTimeout: (id) => timers.delete(id),
+  };
+  Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true, writable: true });
+  Date.now = () => world.now;
+  t.after(() => {
+    Date.now = realNow;
+  });
+
+  globalThis.fetch = async (input) => {
+    if (String(input).includes('concepts')) return new Response('[]', { status: 200 });
+    world.requests += 1;
+    const step = world.plan.shift() ?? { fail: true };
+    if (step.gate) await step.gate;
+    if (step.fail) throw new TypeError('Failed to fetch');
+    if (step.status) return new Response('unavailable', { status: step.status });
+    const marked = step.saved ? { 'X-AIIA-Saved': '1' } : {};
+    return new Response(JSON.stringify(step.fresh ?? step.saved), { status: 200, headers: marked });
+  };
+
+  // 받는 중인 채로 시작하는 경우도 있으므로 끝나기를 기다리지 않는다. 불러오다 난 오류는 테스트 실패로 드러낸다.
+  world.loaded = import(`${MAIN}?case=${cases}`);
+  world.loaded.catch(() => {});
+  await settle();
+  return world;
+}
+
+function gate() {
+  let open;
+  const promise = new Promise((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
+// ---------------------------------------------------------------- 받았을 때 / 받지 못했을 때
+
+test('네트워크에서 판을 받았으면 표시도 없고, 다시 받아 볼 일도 걸지 않는다', async (t) => {
+  const app = await open(t, [{ fresh: NEW }]);
+  await app.loaded;
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+  assert.ok(!app.status().includes(SAVED_LABEL), app.status());
+  assert.deepEqual(app.waiting(), []);
+  assert.equal(app.requests, 1);
+});
+
+test('저장해 둔 판으로 답을 받았으면 표시를 달고 4초 뒤 다시 받아 본다. 새 판을 받으면 목록이 바뀌고 표시가 사라진다', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  assert.ok(app.screen().includes('어제 국내 기사'));
+  assert.equal(app.editionLabel(), '12월 24일 목요일');
+  assert.ok(app.status().includes(SAVED_LABEL), app.status());
+  assert.deepEqual(app.waiting(), [4000]);
+
+  await app.fire();
+  assert.equal(app.requests, 2);
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.ok(!app.screen().includes('어제 국내 기사'));
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+  assert.ok(!app.status().includes(SAVED_LABEL), app.status());
+  assert.deepEqual(app.waiting(), []);
+});
+
+test('다시 받아 보아도 저장해 둔 판이면 표시를 그대로 두고 다음 차례를 건다(15초, 60초, 그 뒤로 5분마다)', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { saved: OLD }, { fail: true }, { saved: OLD }, { saved: OLD }]);
+  await app.loaded;
+  const draws = app.draws();
+  const seen = [];
+  for (let round = 0; round < 4; round += 1) {
+    await app.fire();
+    seen.push(app.waiting()[0]);
+    assert.ok(app.status().includes(SAVED_LABEL), app.status());
+  }
+  assert.deepEqual(seen, [15000, 60000, 5 * MINUTE, 5 * MINUTE]);
+  assert.equal(app.draws(), draws, '판이 그대로면 목록을 다시 그리지 않는다(읽는 사람을 건드리지 않는다)');
+});
+
+test('저장해 둔 판도 없고 받지도 못했으면(오류 화면) 스스로 다시 받아 보아 회복한다', async (t) => {
+  const app = await open(t, [{ status: 503 }, { fresh: NEW }]);
+  await app.loaded;
+  assert.ok(app.screen().includes('내용을 불러오지 못했습니다'), app.screen());
+  assert.deepEqual(app.waiting(), [4000]);
+
+  await app.fire();
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.deepEqual(app.waiting(), []);
+});
+
+// ---------------------------------------------------------------- 연결이 돌아왔을 때 / 앱으로 돌아왔을 때
+
+test('연결이 돌아오면: 새 판을 받지 못한 채였으면 기다리지 않고 바로 받고, 이미 받았으면 받지 않는다', async (t) => {
+  const waiting = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await waiting.loaded;
+  await waiting.online();
+  assert.equal(waiting.requests, 2);
+  assert.ok(waiting.screen().includes('오늘 국내 기사'));
+  assert.deepEqual(waiting.waiting(), [], '받았으니 걸어 둔 일을 거둔다');
+
+  const confirmed = await open(t, [{ fresh: NEW }]);
+  await confirmed.loaded;
+  await confirmed.online();
+  assert.equal(confirmed.requests, 1);
+});
+
+test('앱으로 돌아왔을 때: 지난번에 받지 못했으면 15분이 지나지 않았어도 바로 다시 받는다', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  app.now += 10 * 1000;
+  await app.show();
+  assert.equal(app.requests, 2);
+  assert.ok(app.screen().includes('오늘 국내 기사'));
+});
+
+test('앱으로 돌아왔을 때: 지난번에 받았으면 15분이 지나야 다시 받는다', async (t) => {
+  const app = await open(t, [{ fresh: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  app.now += 5 * MINUTE;
+  await app.show();
+  assert.equal(app.requests, 1);
+
+  app.now += 11 * MINUTE;
+  await app.show();
+  assert.equal(app.requests, 2);
+  assert.ok(app.screen().includes('오늘 국내 기사'));
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+});
+
+test('받는 중에 또 받을 일이 겹치면(연결이 돌아옴 + 앱으로 돌아옴) 요청은 하나만 나간다', async (t) => {
+  const slow = gate();
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW, gate: slow.promise }]);
+  await app.loaded;
+
+  await app.online(); // 두 번째 요청이 나가서 받는 중
+  assert.equal(app.requests, 2);
+  await app.show();
+  await app.online();
+  assert.equal(app.requests, 2, '받는 중인 요청을 함께 기다린다');
+
+  slow.open();
+  await settle();
+  assert.ok(app.screen().includes('오늘 국내 기사'));
+  assert.deepEqual(app.waiting(), []);
+});
+
+// ---------------------------------------------------------------- 읽는 중에는 목록을 바꾸지 않는다
+//
+// 다시 받아 보기(시간표, 연결이 돌아옴)는 사용자가 읽고 있는 도중에 끝난다. 아래로 내려가 읽는 중에 목록이 통째로
+// 바뀌면 보던 기사가 사라지고, 누르려던 자리에 다른 기사가 온다. 맨 위 줄(업데이트 시각)이 보이는 동안에만 바로 바꾸고,
+// 그렇지 않으면 맨 위로 돌아오거나 다른 화면으로 가거나 앱이 가려질 때 바꾼다.
+
+async function readingOld(t) {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  await app.scroll(900); // 아래로 내려가 읽는 중
+  const draws = app.draws();
+  await app.fire(); // 4초 뒤 다시 받아 보니 새 판이 왔다
+  assert.equal(app.requests, 2);
+  assert.equal(app.draws(), draws, '읽는 중에는 목록을 다시 그리지 않는다');
+  assert.ok(app.screen().includes('어제 국내 기사'));
+  assert.equal(app.scrollY, 900);
+  // 맨 위 줄도 보이는 목록에 맞춰 그대로 둔다
+  assert.equal(app.editionLabel(), '12월 24일 목요일');
+  assert.ok(app.status().includes(SAVED_LABEL), app.status());
+  return app;
+}
+
+test('아래로 내려가 읽는 중에 새 판이 오면 목록을 그대로 두고, 맨 위로 돌아오면 바꾼다', async (t) => {
+  const app = await readingOld(t);
+
+  await app.scroll(600); // 조금 올라왔지만 맨 위 줄은 아직 보이지 않는다
+  assert.ok(app.screen().includes('어제 국내 기사'));
+
+  await app.scroll(20); // 맨 위 줄이 보인다
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+  assert.ok(!app.status().includes(SAVED_LABEL), app.status());
+  assert.equal(app.requests, 2, '다시 받지 않고, 받아 둔 판을 그린다');
+});
+
+test('읽는 중에 미뤄 둔 새 판은 앱이 가려질 때 바꾸고, 돌아오면 처음부터 보인다', async (t) => {
+  const app = await readingOld(t);
+  await app.hide();
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.equal(app.scrollY, 0);
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+
+  app.now += 60 * 1000;
+  await app.show();
+  assert.equal(app.requests, 2, '방금 받았으므로 돌아와서 또 받지 않는다');
+});
+
+test('미뤄 둔 새 판이 있는 동안에는 맨 위 줄만 먼저 새 판으로 바꾸지 않는다(보이는 목록과 맞아야 한다)', async (t) => {
+  const app = await readingOld(t);
+  await app.emit('window', 'offline'); // 맨 위 줄을 다시 쓰게 하는 다른 일이 일어났다
+  assert.equal(app.editionLabel(), '12월 24일 목요일');
+  assert.ok(app.screen().includes('어제 국내 기사'));
+
+  await app.scroll(0);
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+});
+
+test('읽는 중에 미뤄 둔 새 판은 다른 탭으로 가면 보인다', async (t) => {
+  const app = await readingOld(t);
+  await app.go('#/world');
+  assert.ok(app.screen().includes('오늘 해외 기사'), app.screen());
+  assert.equal(app.editionLabel(), '12월 25일 금요일');
+});
+
+test('연결이 돌아와 받은 새 판도, 읽는 중이면 미룬다', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  await app.scroll(900);
+  await app.online();
+  assert.equal(app.requests, 2);
+  assert.ok(app.screen().includes('어제 국내 기사'));
+  await app.scroll(0);
+  assert.ok(app.screen().includes('오늘 국내 기사'));
+});
+
+test('앱으로 돌아온 순간에 받은 새 판은 내려가 있던 자리와 상관없이 바로 바꾼다(막 돌아온 사람은 아직 읽고 있지 않다)', async (t) => {
+  const app = await open(t, [{ fresh: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  await app.scroll(900);
+  await app.hide();
+  app.now += 16 * MINUTE;
+  await app.show();
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.equal(app.scrollY, 0, '다른 판의 같은 자리는 뜻이 없다: 새 판은 처음부터 보여 준다');
+});
+
+test('앱이 가려진 동안 받아 온 새 판은 바로 그려 두고, 돌아오면 처음부터 보인다', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }]);
+  await app.loaded;
+  await app.scroll(900);
+  await app.hide();
+  await app.fire(); // 가려진 동안 4초 뒤의 다시 받아 보기가 새 판을 받았다
+  assert.ok(app.screen().includes('오늘 국내 기사'), app.screen());
+  assert.equal(app.scrollY, 0);
+});
+
+test('판과 무관한 화면(기초 과정의 장)을 읽는 중에 새 판이 와도 그 화면과 자리는 그대로 둔다', async (t) => {
+  const app = await open(t, [{ saved: OLD }, { fresh: NEW }], { hash: '#/study/ch1' });
+  await app.loaded;
+  await app.scroll(20); // 맨 위 줄이 보이는 자리
+  const draws = app.draws();
+  await app.fire();
+  assert.equal(app.requests, 2);
+  assert.equal(app.draws(), draws, '풀던 퀴즈가 지워지지 않게 다시 그리지 않는다');
+  assert.equal(app.scrollY, 20);
+  assert.equal(app.editionLabel(), '12월 25일 금요일', '맨 위 줄은 새 판에 맞춘다');
+});

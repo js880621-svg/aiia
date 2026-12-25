@@ -143,6 +143,7 @@ function createWorld({ stamped = true, site = {}, caches: existing = {}, deploy 
     fetch: fakeFetch,
     Request: FakeRequest,
     Response,
+    Headers,
     URL,
     crypto: webcrypto,
     console,
@@ -465,4 +466,38 @@ test('데이터: 새 판이 너무 늦게 오면 저장해 둔 판으로 먼저 
   arrive();
   await Promise.all(waits);
   assert.equal(world.saved(DATA_CACHE, './data/latest.json'), '{"date":"new"}');
+});
+
+// 화면(src/main.js)은 이 표시를 보고 "새 판을 받지 못했다"는 것을 알아, 조금 뒤에 다시 받아 본다.
+// 표시가 없으면 화면은 저장해 둔 어제 판을 오늘 판으로 알고 15분 동안 다시 받지 않는다.
+const SAVED_MARK = 'X-AIIA-Saved';
+
+test('데이터: 저장해 둔 판으로 답할 때는 표시를 붙인다(오프라인, 서버 오류, 너무 늦은 응답)', async () => {
+  const saved = { caches: { [DATA_CACHE]: { './data/latest.json': '{"date":"old"}' } } };
+
+  const offline = createWorld(saved);
+  offline.online = false;
+  const whenOffline = await offline.request('./data/latest.json').answer;
+  assert.equal(whenOffline.headers.get(SAVED_MARK), '1');
+  assert.equal(whenOffline.status, 200);
+  assert.equal(await whenOffline.text(), '{"date":"old"}');
+
+  const failing = createWorld({ ...saved, site: { './data/latest.json': { status: 503, body: 'unavailable' } } });
+  assert.equal((await failing.request('./data/latest.json').answer).headers.get(SAVED_MARK), '1');
+
+  const slow = createWorld({ ...saved, site: { './data/latest.json': () => new Promise(() => {}) } });
+  const { answer } = slow.request('./data/latest.json');
+  await nextTurn();
+  slow.timers[0](); // 제한 시간이 지났다
+  assert.equal((await answer).headers.get(SAVED_MARK), '1');
+});
+
+test('데이터: 네트워크에서 받은 새 판에는 표시가 없다', async () => {
+  const withSaved = createWorld({ caches: { [DATA_CACHE]: { './data/latest.json': '{"date":"old"}' } } });
+  const first = withSaved.request('./data/latest.json');
+  assert.equal((await first.answer).headers.get(SAVED_MARK), null);
+  await Promise.all(first.waits);
+
+  const empty = createWorld();
+  assert.equal((await empty.request('./data/latest.json').answer).headers.get(SAVED_MARK), null);
 });
