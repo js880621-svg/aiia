@@ -1,10 +1,12 @@
 // 화면 코드(app/src/main.js)를 가짜 화면에서 실제로 돌려 본다. 보는 것은 "판을 받는 흐름"뿐이다:
 // 새 판을 받지 못했을 때 다시 받아 보기, 연결이 돌아왔을 때, 앱으로 돌아왔을 때, 읽는 중에는 목록을 바꾸지 않기.
 // 화면이 어떻게 보이는지는 브라우저에서 확인한다. 여기서는 요청 횟수, 걸어 둔 시간표, 맨 위 줄, 그려진 목록이 어느 판인지를 본다.
+// 맨 끝에서는 오늘의 학습에 하루 분량(기초 상식 3개, 용어 3개)만 그려지는지도 본다.
 //
 // main.js는 불러오는 순간 화면을 그리기 시작하므로, 경우마다 가짜 화면을 새로 만들고 main.js를 새로 불러온다.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BASIC_SETS } from '../app/src/basics.js';
 
 const MAIN = new URL('../app/src/main.js', import.meta.url).href;
 const realNow = Date.now;
@@ -128,8 +130,9 @@ let cases = 0;
  *   { fail: true }  연결 실패
  *   gate: 약속     이 약속이 끝날 때까지 답을 미룬다(받는 중인 상태를 만든다)
  * plan이 바닥나면 연결 실패로 답한다.
+ * now는 앱을 여는 시각이다.
  */
-async function open(t, plan, { hash = '#/kr' } = {}) {
+async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z' } = {}) {
   cases += 1;
   const timers = new Map();
   let nextTimer = 1;
@@ -141,7 +144,7 @@ async function open(t, plan, { hash = '#/kr' } = {}) {
   };
 
   const world = {
-    now: Date.parse('2026-12-25T05:00:00.000Z'),
+    now: Date.parse(now),
     scrollY: 0,
     requests: 0, // latest.json을 요청한 횟수
     plan: [...plan],
@@ -463,4 +466,46 @@ test('판과 무관한 화면(기초 과정의 장)을 읽는 중에 새 판이 
   assert.equal(app.draws(), draws, '풀던 퀴즈가 지워지지 않게 다시 그리지 않는다');
   assert.equal(app.scrollY, 20);
   assert.equal(app.editionLabel(), '12월 25일 금요일', '맨 위 줄은 새 판에 맞춘다');
+});
+
+// ---------------------------------------------------------------- 오늘의 학습: 하루 분량
+//
+// 기초 상식과 용어는 앱에 들어 있고(판과 무관), 날짜에 따라 하루치가 정해진다. 17일이면 한 바퀴를 돈다.
+
+const ALL_FACTS = BASIC_SETS.flatMap((set) => set.facts);
+const ALL_TERMS = BASIC_SETS.flatMap((set) => set.terms);
+/** 화면에 그려진 기초 상식과 용어의 id. 상식은 제목, 용어는 한 줄 정의가 화면에 있는지로 본다(둘 다 항목마다 다르다). */
+const basicsOn = (screen) => ({
+  facts: ALL_FACTS.filter((fact) => screen.includes(fact.title)).map((fact) => fact.id),
+  terms: ALL_TERMS.filter((term) => screen.includes(term.oneLine)).map((term) => term.id),
+});
+
+test('오늘의 학습에는 기초 상식 3개와 용어 3개만 나오고, 며칠째인지 적는다', async (t) => {
+  // 한국 날짜 2026-12-25는 17일 가운데 5일째: 셋째 주제(AI의 큰 지도)의 뒤쪽 세 개씩
+  const app = await open(t, [{ fresh: NEW }], { hash: '#/study' });
+  await app.loaded;
+  const screen = app.screen();
+  assert.deepEqual(basicsOn(screen), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
+  assert.ok(screen.includes('AI 기초 상식 3') && screen.includes('AI 기초 용어 3'), screen.slice(0, 400));
+  assert.match(screen, /17일 가운데 5일째/);
+});
+
+test('오늘의 학습: 하루치가 두 주제에 걸친 날에는 두 주제를 함께 적는다', async (t) => {
+  // 2026-12-22는 2일째: 첫 주제의 남은 둘과 둘째 주제의 첫 하나
+  const app = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-22T05:00:00.000Z' });
+  await app.loaded;
+  const screen = app.screen();
+  assert.deepEqual(basicsOn(screen), { facts: ['f-d01-4', 'f-d01-5', 'f-d02-1'], terms: ['sdk', 'plugin', 'cpu'] });
+  assert.ok(screen.includes('컴퓨터와 대화하는 방법 · 컴퓨터의 몸'), screen.slice(0, 400));
+});
+
+test('오늘의 학습: 한 바퀴의 마지막 날에는 남은 2개씩만 나오고 제목의 숫자도 2다. 다음 날은 처음으로 돌아간다', async (t) => {
+  const last = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2027-01-06T05:00:00.000Z' });
+  await last.loaded;
+  assert.deepEqual(basicsOn(last.screen()), { facts: ['f-d10-4', 'f-d10-5'], terms: ['latency', 'rate-limit'] });
+  assert.ok(last.screen().includes('AI 기초 상식 2') && last.screen().includes('AI 기초 용어 2'), last.screen().slice(0, 400));
+
+  const first = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2027-01-07T05:00:00.000Z' });
+  await first.loaded;
+  assert.deepEqual(basicsOn(first.screen()), { facts: ['f-d01-1', 'f-d01-2', 'f-d01-3'], terms: ['gui', 'cli', 'api'] });
 });

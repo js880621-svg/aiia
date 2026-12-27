@@ -11,9 +11,11 @@ import { checkPicture, describePicture } from './picture.js';
 import { createRetry } from './retry.js';
 import { loadDone, markReloaded, pickStorage, reloadedRecently, saveResume, takeResume, toggleDone } from './store.js';
 import {
+  BASICS_PER_DAY,
   allConcepts,
   buildSearchIndex,
   checkEdition,
+  dailyBasics,
   editionLabel,
   freshness,
   guessLang,
@@ -36,6 +38,7 @@ const RELOAD_AFTER = 15 * 60 * 1000; // 앱으로 돌아왔을 때 이만큼 지
 const RELOAD_GAP = 60 * 1000; // 화면을 스스로 새로 읽은 뒤 이만큼 지나기 전에는 다시 스스로 새로 읽지 않는다
 const SAVED_MARK = 'X-AIIA-Saved'; // 서비스 워커(sw.js)가 저장해 둔 판으로 답할 때 붙이는 표시
 const TAB_TITLES = { kr: '국내 뉴스', world: '해외 뉴스', trends: '트렌드', study: '학습', search: '검색', about: '소개' };
+const BASIC_DAYS = dailyBasics(BASIC_SETS); // 기초 상식·용어를 하루치로 나눈 것. 날마다 하나씩 차례로 나온다
 
 const main = document.getElementById('main');
 const editionEl = document.getElementById('edition');
@@ -766,28 +769,28 @@ function studyView(sub) {
     return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '학습: 기초 과정' }), switcher, chapterList());
   }
 
-  // 기초 묶음은 앱에 들어 있으므로 받아 온 판의 날짜가 아니라 오늘 날짜로 고른다(판이 늦어도 날마다 넘어간다).
-  const basics = pickBasics(BASIC_SETS, todayInKorea());
+  // 기초 상식·용어는 앱에 들어 있으므로 받아 온 판의 날짜가 아니라 오늘 날짜로 고른다(판이 늦어도 날마다 넘어간다).
+  const basics = pickBasics(BASIC_DAYS, todayInKorea());
   return h(
     'section',
     { class: 'view' },
     h('h2', { class: 'sr-only', text: '학습: 오늘의 학습' }),
     switcher,
-    h('p', { class: 'theme' }, labeled('오늘의 주제', basics.theme)),
+    h('p', { class: 'theme' }, labeled('오늘의 주제', basics.themes.join(' · '))),
     h('p', {
       class: 'theme-note',
-      text: `기초 묶음 ${BASIC_SETS.length}개 가운데 ${BASIC_SETS.indexOf(basics) + 1}번째입니다. 날마다 다음 묶음으로 넘어가고, 끝까지 가면 처음부터 다시 봅니다.`,
+      text: `기초 상식과 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.`,
     }),
     h(
       'section',
       { class: 'group' },
-      h('h3', { class: 'group-title', text: 'AI 기초 상식 5' }),
+      h('h3', { class: 'group-title', text: `AI 기초 상식 ${basics.facts.length}` }),
       h('ol', { class: 'plain-list' }, basics.facts.map((fact, index) => h('li', {}, factCard(fact, index + 1)))),
     ),
     h(
       'section',
       { class: 'group' },
-      h('h3', { class: 'group-title', text: 'AI 기초 용어 5' }),
+      h('h3', { class: 'group-title', text: `AI 기초 용어 ${basics.terms.length}` }),
       h('ol', { class: 'plain-list' }, basics.terms.map((term) => h('li', {}, termCard(term)))),
     ),
     state.latest ? todayConcept(state.latest.concept) : conceptPending(),
@@ -930,7 +933,7 @@ function aboutView() {
     ['국내 뉴스', '지금 한국에서 AI가 어떻게 쓰이고 어떤 영향을 주는지'],
     ['해외 뉴스', '세계의 새 모델, 제품, 연구, 정책'],
     ['트렌드', '요즘 뜨는 저장소와, 예전부터 꾸준히 쓰이는 도구'],
-    ['학습', `날마다 기초 상식 5개와 용어 5개(묶음 ${BASIC_SETS.length}개가 차례로 돌아옵니다), 오늘의 개념, 기초 과정 ${CHAPTERS.length}장`],
+    ['학습', `날마다 기초 상식 ${BASICS_PER_DAY}개와 용어 ${BASICS_PER_DAY}개(${BASIC_DAYS.length}일이면 한 바퀴를 돕니다), 오늘의 개념, 기초 과정 ${CHAPTERS.length}장`],
   ];
   return h(
     'article',
@@ -1225,7 +1228,7 @@ document.addEventListener('visibilitychange', async () => {
   workers?.getRegistration().then((registration) => registration?.update()).catch(() => {});
 
   // 한참 지나 돌아왔으면 새 판을 받아 온다. 지난번에 새 판을 받지 못했으면(저장해 둔 판을 보여 주는 중) 기다리지 않고
-  // 바로 다시 받는다. 날이 바뀌었으면 오늘의 학습도 새 묶음으로 넘어간다.
+  // 바로 다시 받는다. 날이 바뀌었으면 오늘의 학습도 다음 하루치로 넘어간다.
   const dayChanged = renderedDay !== todayInKorea();
   if (state.unconfirmed || !state.latest || Date.now() - state.loadedAt >= RELOAD_AFTER) {
     retry.reset();

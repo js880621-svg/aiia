@@ -148,6 +148,11 @@ test('fallbackNews: AI 요약이 없을 때 소스를 번갈아 가며 고른다
   assert.deepEqual(fallbackNews(candidates, 5).map((i) => i.id), ['n1', 'n4', 'n5', 'n2', 'n3']);
 });
 
+test('fallbackNews: 한도를 주지 않으면 후보를 모두 싣는다(몇 건을 실을지는 부르는 쪽이 정한다)', () => {
+  const candidates = Array.from({ length: 13 }, (_, index) => ({ id: `n${index + 1}`, sourceId: `s${index % 3}` }));
+  assert.equal(fallbackNews(candidates).length, 13);
+});
+
 test('selectCandidates: 번호 앞 글자를 바꿀 수 있다(국내 후보는 k1, k2 …)', () => {
   const items = [
     item({ url: 'https://example.com/ka', publishedAt: hoursAgo(1) }),

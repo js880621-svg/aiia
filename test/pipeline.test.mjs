@@ -465,13 +465,13 @@ function manyFeeds() {
   return { feeds, fetchText: async (url) => bodies[url] ?? fetchText(url) };
 }
 
-test('AI 없이: 국내 8건·해외 12건까지 싣고, 탭을 나누는 기준을 지키며, 같은 기사가 두 탭에 나오지 않는다', async () => {
+test('AI 없이: 국내 5건·해외 6건까지 싣고, 탭을 나누는 기준을 지키며, 같은 기사가 두 탭에 나오지 않는다', async () => {
   const { latest } = await buildEdition(base(manyFeeds()));
   const kr = latest.newsKr.items;
   const world = latest.news;
 
-  assert.equal(kr.length, 8);
-  assert.equal(world.length, 12, '국내 탭과 겹쳐 빠진 자리는 다른 후보로 채운다');
+  assert.equal(kr.length, 5);
+  assert.equal(world.length, 6, '국내 탭과 겹쳐 빠진 자리는 다른 후보로 채운다');
 
   // 국내: 국내 매체와 공용 매체의 기사 가운데 제목이 해외 소식처럼 보이지 않는 것만
   assert.ok(kr.every((n) => /^https:\/\/(k1|k2|shared)\.test\//.test(n.url)), kr.map((n) => n.url).join(' '));
@@ -480,14 +480,78 @@ test('AI 없이: 국내 8건·해외 12건까지 싣고, 탭을 나누는 기준
   }
   // 해외: 해외 전용 매체의 기사와, 공용 매체의 기사 가운데 제목이 해외 소식처럼 보이는 것만
   assert.ok(world.every((n) => /^https:\/\/(w1|w2|w3|shared)\.test\//.test(n.url)));
+  // (공용 매체의 해외 소식 둘 가운데 6건 안에 드는 것은 더 최근인 하나다)
   const sharedInWorld = world.filter((n) => n.url.startsWith('https://shared.test/')).map((n) => n.title).sort();
-  assert.deepEqual(sharedInWorld, ['엔비디아 새 칩 발표', '오픈AI 새 모델 공개']);
+  assert.deepEqual(sharedInWorld, ['오픈AI 새 모델 공개']);
 
   // 두 탭에 같은 주소도, 문장부호만 다른 같은 제목도 없다
   const krUrls = new Set(kr.map((n) => n.url));
   assert.ok(!world.some((n) => krUrls.has(n.url)));
   assert.ok(kr.some((n) => n.title === 'AI 반도체 수출 늘었다'));
   assert.ok(!world.some((n) => n.title.startsWith('AI 반도체 수출 늘었다')), '국내 탭에 실린 것과 제목이 같은 기사는 해외 탭에서 뺀다');
+});
+
+// 후보 번호(최근 순, 같은 시각이면 피드 순서): 해외 n1=w1/1, n2=w2/1, n3=w3/1, n4=shared/1, n5=w1/2, n6=w2/2, n7=w3/2, n8=shared/2, n9=w1/3 …
+// 국내 k1=shared/1, k2=k1/1, k3=k2/1, k4=shared/2, k5=k1/2, k6=k2/2, k7=shared/3, k8=k1/3, k9=k2/3, k10=shared/4, k11=k1/4 …
+test('AI 사용: AI가 더 많이 골라도 국내 5건·해외 6건까지만 싣고, AI에게도 그 건수까지만 고르라고 시킨다', async () => {
+  const picks = (ids, tag) => ids.map((id) => ({ id, titleKo: `제목 ${id}`, summaryKo: `요약 ${id}`, whyKo: '', tag }));
+  const canned = {
+    ...CANNED,
+    news_kr: { briefing: ['국내 흐름.'], picks: picks(['k2', 'k3', 'k5', 'k9', 'k11', 'k12', 'k14'], '기업 활용') }, // 국내 전용 매체의 기사 7건
+    news: { briefing: ['해외 흐름.'], picks: picks(['n1', 'n2', 'n3', 'n6', 'n7', 'n9', 'n10', 'n11'], '모델') }, // 해외 전용 매체의 기사 8건
+  };
+  const openai = fakeProvider('openai', 'gpt-test', { canned });
+  const anthropic = fakeProvider('anthropic', 'claude-test', { canned });
+  const { latest } = await buildEdition(base({ ...manyFeeds(), llm: createLlm({ openai, anthropic }) }));
+
+  assert.deepEqual(
+    latest.newsKr.items.map((n) => n.url),
+    ['https://k1.test/1', 'https://k2.test/1', 'https://k1.test/2', 'https://k2.test/3', 'https://k1.test/4'],
+  );
+  assert.deepEqual(
+    latest.news.map((n) => n.url),
+    ['https://w1.test/1', 'https://w2.test/1', 'https://w3.test/1', 'https://w2.test/2', 'https://w3.test/2', 'https://w1.test/3'],
+  );
+  assert.match(anthropic.tasks.find((task) => task.name === 'news_kr').user, /최대 5개/);
+  assert.match(openai.tasks.find((task) => task.name === 'news').user, /최대 6개/);
+});
+
+// 저장소가 많은 검색 결과: 새 프로젝트 6개(a/r1이 별을 가장 빨리 모으고 a/r6이 가장 느리다)와 도구 5개(b/mcp1 … b/mcp5)
+const MANY_REPOS = {
+  items: [
+    ...[1, 2, 3, 4, 5, 6].map((n) => apiRepo({ id: n, full_name: `a/r${n}`, html_url: `https://github.com/a/r${n}`, stargazers_count: 7000 - n * 1000 })),
+    ...[1, 2, 3, 4, 5].map((n) =>
+      apiRepo({ id: 10 + n, full_name: `b/mcp${n}`, html_url: `https://github.com/b/mcp${n}`, description: 'MCP server toolkit', stargazers_count: 7000 - n * 1000 }),
+    ),
+  ],
+};
+const manyReposJson = async (url) => (url.startsWith('https://api.github.com/search/repositories') ? MANY_REPOS : fetchJson(url));
+const trendIds = (latest) => latest.trends.sections.map((section) => [section.id, section.items.map((repo) => repo.id)]);
+
+test('AI 없이: 트렌드는 묶음마다 별을 빨리 모으는 순으로 3건까지만 싣는다', async () => {
+  const { latest } = await buildEdition(base({ fetchJson: manyReposJson }));
+  assert.deepEqual(trendIds(latest), [
+    ['new', ['a/r1', 'a/r2', 'a/r3']],
+    ['tools', ['b/mcp1', 'b/mcp2', 'b/mcp3']],
+  ]);
+});
+
+test('AI 사용: 트렌드는 묶음마다 하나를 더 소개받아, AI가 뺀 저장소의 자리를 채우고 3건을 싣는다', async () => {
+  const intro = (id, skip = false) => ({ id, summaryKo: skip ? '' : `${id} 소개`, useKo: '', tag: '기타', skip });
+  const canned = {
+    ...CANNED,
+    trends: { items: [intro('a/r1'), intro('a/r2', true), intro('a/r3'), intro('a/r4'), intro('b/mcp1'), intro('b/mcp2'), intro('b/mcp3'), intro('b/mcp4')] },
+  };
+  const anthropic = fakeProvider('anthropic', 'claude-test', { canned });
+  const { latest } = await buildEdition(base({ fetchJson: manyReposJson, llm: createLlm({ anthropic }) }));
+
+  assert.deepEqual(trendIds(latest), [
+    ['new', ['a/r1', 'a/r3', 'a/r4']], // AI가 뺀 a/r2의 자리를 넷째가 채운다
+    ['tools', ['b/mcp1', 'b/mcp2', 'b/mcp3']], // 빠진 것이 없으면 넷째는 싣지 않는다
+  ]);
+  const task = anthropic.tasks.find((t) => t.name === 'trends');
+  assert.ok(task.user.includes('[a/r4]') && task.user.includes('[b/mcp4]'), '묶음마다 넷째까지 소개를 맡긴다');
+  assert.ok(!task.user.includes('[a/r5]') && !task.user.includes('[b/mcp5]'), '싣지 않을 다섯째부터는 소개를 맡기지 않는다');
 });
 
 test('국내 매체만 수집되고 GitHub도 실패해도 판은 만든다', async () => {

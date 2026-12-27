@@ -14,6 +14,7 @@ import {
   parseRoute,
   checkEdition,
   searchHash,
+  dailyBasics,
   pickBasics,
   lineupByYear,
   buildSearchIndex,
@@ -299,6 +300,29 @@ test('parseRoute: 모르는 주소는 첫 화면(국내 뉴스)으로 보낸다'
 test('searchHash: 검색어를 주소로 바꾼다(parseRoute가 되읽을 수 있게)', () => {
   assert.equal(searchHash('  GPU 뜻 '), '#/search?q=GPU%20%EB%9C%BB');
   assert.equal(parseRoute(searchHash('C++ & AI')).query, 'C++ & AI');
+});
+
+// ---------- dailyBasics ----------
+
+// 주제 둘, 주제마다 용어 5개와 상식 5개(실제 묶음과 같은 모양)
+const basic = (id) => ({ id });
+const TWO_THEMES = [
+  { id: 'd01', theme: '첫 주제', terms: ['t1', 't2', 't3', 't4', 't5'].map(basic), facts: ['f1', 'f2', 'f3', 'f4', 'f5'].map(basic) },
+  { id: 'd02', theme: '둘째 주제', terms: ['t6', 't7', 't8', 't9', 't10'].map(basic), facts: ['f6', 'f7', 'f8', 'f9', 'f10'].map(basic) },
+];
+const idsOf = (items) => items.map((entry) => entry.id);
+
+test('dailyBasics: 묶음의 순서대로 하루에 용어 3개와 상식 3개씩 나누고, 마지막 날에는 남은 것만 싣는다', () => {
+  const days = dailyBasics(TWO_THEMES);
+  assert.deepEqual(days.map((day) => idsOf(day.terms)), [['t1', 't2', 't3'], ['t4', 't5', 't6'], ['t7', 't8', 't9'], ['t10']]);
+  assert.deepEqual(days.map((day) => idsOf(day.facts)), [['f1', 'f2', 'f3'], ['f4', 'f5', 'f6'], ['f7', 'f8', 'f9'], ['f10']]);
+});
+
+test('dailyBasics: 하루치가 두 주제에 걸치면 두 주제를 순서대로 적는다', () => {
+  assert.deepEqual(
+    dailyBasics(TWO_THEMES).map((day) => day.themes),
+    [['첫 주제'], ['첫 주제', '둘째 주제'], ['둘째 주제'], ['둘째 주제']],
+  );
 });
 
 // ---------- pickBasics ----------

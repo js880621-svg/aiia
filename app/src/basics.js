@@ -1,5 +1,5 @@
 // 기초 용어와 기초 상식. 주제 10개, 주제마다 용어 5개와 상식 5개(모두 그림 포함).
-// 학습 탭에 날마다 한 주제씩 차례로 나온다(app/src/view.js의 pickBasics). 열흘이면 한 바퀴를 돈다.
+// 학습 탭에는 이 순서대로 하루에 용어 3개와 상식 3개씩 나온다(app/src/view.js의 dailyBasics, pickBasics). 17일이면 한 바퀴를 돈다.
 //
 // 항목의 형태
 //   용어: { id, term, full(영어 원어), reading(한글 읽기), aliases(검색용 다른 이름·관련어), oneLine, explain, example, picture }

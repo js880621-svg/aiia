@@ -1241,7 +1241,7 @@ main {
   line-height: 1.4;
 }
 
-/* 오늘의 주제 아래: 몇 번째 묶음인지 */
+/* 오늘의 주제 아래: 한 바퀴 가운데 며칠째인지 */
 .theme-note {
   margin-top: 6px;
   color: var(--text-3);
@@ -1249,7 +1249,7 @@ main {
   line-height: 1.5;
 }
 
-/* 기초 상식·용어 묶음 다음에 오는 "오늘의 개념" 상자 */
+/* 기초 상식·용어 다음에 오는 "오늘의 개념" 상자 */
 .group + .concept {
   margin-top: 32px;
 }

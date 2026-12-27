@@ -87,8 +87,8 @@ export function classifyRepo(repo) {
   return TOOL_PATTERN.test(searchableText(repo)) ? 'tools' : 'new';
 }
 
-/** 검색 결과(여러 검색의 합)를 두 묶음으로 나누고, 하루 평균 별 수 순으로 perSection개씩 남긴다. */
-export function selectTrends(rawItems, now, { perSection = 7 } = {}) {
+/** 검색 결과(여러 검색의 합)를 두 묶음으로 나누고, 하루 평균 별 수 순으로 perSection개씩 남긴다(주지 않으면 전부). */
+export function selectTrends(rawItems, now, { perSection = Infinity } = {}) {
   const seen = new Set();
   const groups = { new: [], tools: [] };
   for (const raw of rawItems) {

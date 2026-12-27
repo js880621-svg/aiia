@@ -189,6 +189,13 @@ test('applyNews: limit개까지만 싣고, briefing이 비면 null', () => {
   assert.equal(result.briefing, null);
 });
 
+test('applyNews·plainNews: 한도를 주지 않으면 건수를 자르지 않는다(몇 건을 실을지는 부르는 쪽이 정한다)', () => {
+  const many = Array.from({ length: 13 }, (_, index) => ({ ...CANDIDATES[0], id: `n${index + 1}`, url: `https://example.com/m${index + 1}`, sourceId: `s${index + 1}` }));
+  const data = { briefing: [], picks: many.map((candidate) => pick(candidate.id)) };
+  assert.equal(applyNews(many, data, 'gpt-x').news.length, 13);
+  assert.equal(plainNews(many).news.length, 13);
+});
+
 test('plainNews: AI 없이도 같은 형태로 싣는다(요약 칸은 null)', () => {
   const result = plainNews(CANDIDATES);
   assert.equal(result.briefing, null);
@@ -323,6 +330,22 @@ test('applyTrends: 설명을 붙이고, AI가 부적절하다고 표시한 저�
   assert.deepEqual(result[0].items[0], { ...repo('a/one'), summaryKo: '설명1', useKo: '용도1', tag: '에이전트', picture: null, by: 'claude-x' });
   // AI가 언급하지 않은 저장소는 설명 없이 남긴다
   assert.deepEqual(result[0].items[1], { ...repo('a/two'), summaryKo: null, useKo: null, tag: null, picture: null, by: null });
+});
+
+// 한 묶음에 저장소 넷. intro는 검증을 거친 AI의 답 한 건이다
+const FOUR = [{ id: 'new', label: '새로 뜨는 AI 프로젝트', items: [repo('a/one'), repo('a/two'), repo('a/three'), repo('a/four')] }];
+const intro = (id, skip = false) => ({ id, skip, summaryKo: skip ? '' : `${id} 소개`, useKo: '', tag: '기타', picture: null });
+
+test('applyTrends: 묶음마다 limit개까지만 싣는다. AI가 뺀 저장소의 자리는 그다음 저장소가 채운다', () => {
+  const none = { items: ['a/one', 'a/two', 'a/three', 'a/four'].map((id) => intro(id)) };
+  assert.deepEqual(applyTrends(FOUR, none, 'gpt-x', 3)[0].items.map((r) => r.id), ['a/one', 'a/two', 'a/three']);
+
+  const second = { items: [intro('a/one'), intro('a/two', true), intro('a/three'), intro('a/four')] };
+  assert.deepEqual(applyTrends(FOUR, second, 'gpt-x', 3)[0].items.map((r) => r.id), ['a/one', 'a/three', 'a/four']);
+});
+
+test('plainTrends: 묶음마다 limit개까지만 싣는다', () => {
+  assert.deepEqual(plainTrends(FOUR, 3)[0].items.map((r) => r.id), ['a/one', 'a/two', 'a/three']);
 });
 
 const STEPS = [

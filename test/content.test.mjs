@@ -76,11 +76,12 @@ test('피드 목록: 피드마다 어느 탭(해외/국내)의 후보인지 정�
   assert.ok(inPool('kr').every((feed) => feed.lang === 'ko'), '국내 뉴스 출처는 한국어 매체');
 });
 
-// ---------- 기초 용어·상식 묶음 (학습 탭에 날마다 한 묶음씩 나온다) ----------
+// ---------- 기초 용어·상식 묶음 (학습 탭에 하루 3개씩 차례로 나온다) ----------
 
 import { BASIC_SETS } from '../app/src/basics.js';
 import { ICON_NAMES } from '../app/src/icons.js';
 import { checkPicture } from '../app/src/picture.js';
+import { dailyBasics } from '../app/src/view.js';
 
 const chars = (text) => Array.from(text).length;
 
@@ -94,6 +95,17 @@ test('기초 묶음: 주제 10개, 주제마다 용어 5개와 상식 5개', () 
     assert.equal(set.terms.length, 5, `${set.id}: 용어 수`);
     assert.equal(set.facts.length, 5, `${set.id}: 상식 수`);
   }
+});
+
+test('기초 묶음을 하루치로 나누면 17일치이고, 한 바퀴 동안 모든 용어와 상식이 한 번씩 차례로 나온다', () => {
+  const days = dailyBasics(BASIC_SETS);
+  assert.deepEqual(
+    days.map((day) => `상식 ${day.facts.length} 용어 ${day.terms.length}`),
+    [...Array.from({ length: 16 }, () => '상식 3 용어 3'), '상식 2 용어 2'],
+  );
+  const inOrder = (key) => BASIC_SETS.flatMap((set) => set[key].map((entry) => entry.id));
+  assert.deepEqual(days.flatMap((day) => day.terms.map((entry) => entry.id)), inOrder('terms'));
+  assert.deepEqual(days.flatMap((day) => day.facts.map((entry) => entry.id)), inOrder('facts'));
 });
 
 test('기초 묶음: id가 전체에서 겹치지 않는다', () => {

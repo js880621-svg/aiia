@@ -144,6 +144,13 @@ test('selectTrends: 묶음마다 perSection개까지만 남기고, 빈 묶음은
   );
 });
 
+test('selectTrends: perSection을 주지 않으면 묶음을 자르지 않는다(몇 개를 실을지는 부르는 쪽이 정한다)', () => {
+  const raw = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) =>
+    apiRepo({ full_name: `a/r${n}`, html_url: `https://github.com/a/r${n}`, stargazers_count: n * 1000 }),
+  );
+  assert.equal(selectTrends(raw, NOW)[0].items.length, 9);
+});
+
 test('cleanReadme: 배지·이미지·HTML·링크 문법을 걷어 내고 글자만 남긴다', () => {
   const md = `<p align="center"><img src="logo.png" width="200"></p>
 

@@ -1,5 +1,6 @@
 // 하루치 판(edition)을 만든다: 수집 → 선별 → AI 정리 → 앱 데이터 조립.
 // 네트워크와 AI는 바깥에서 주입받는다(테스트에서 가짜로 바꿀 수 있게).
+import { DAILY } from './config.mjs';
 import { parseFeed } from './feeds.mjs';
 import { selectCandidates, looksForeign, sameStory } from './news.mjs';
 import { coveredTitles, notShown, shownRecord } from './shown.mjs';
@@ -25,7 +26,9 @@ const NEWS_ORDER = ['openai', 'anthropic']; // 해외 뉴스
 const KR_NEWS_ORDER = ['anthropic', 'openai']; // 국내 뉴스
 const TRENDS_ORDER = ['anthropic', 'openai'];
 
-const KR_NEWS_LIMIT = 8;
+// 트렌드는 묶음마다 DAILY.trends개를 싣는데, AI가 "AI와 무관하다"며 빼는 저장소가 거의 날마다 나온다.
+// 그래서 묶음마다 이만큼 더 소개를 맡겨 두었다가 빈자리를 채우고, 빠진 것이 없으면 싣지 않는다.
+const TRENDS_SPARE = 1;
 
 const RECENT_TERMS = 60; // 이 개수만큼의 최근 개념은 다시 고르지 않는다
 const README_ACCEPT = 'application/vnd.github.raw+json';
@@ -100,7 +103,7 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
       failed.push({ name, error: reason(err) });
     }
   }
-  const sections = selectTrends(rawRepos, now);
+  const sections = selectTrends(rawRepos, now, { perSection: DAILY.trends + TRENDS_SPARE });
   const repos = sections.flatMap((section) => section.items);
 
   // 2-1) "예전부터 많이 쓰는 것" 목록의 오늘 별 수. 못 받아도 판은 만든다(앱은 별 수 없이 목록을 보여 준다).
@@ -164,12 +167,12 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   // 뉴스는 국내 → 해외 순서로 맡긴다. 국내 탭에 싣기로 한 기사를 해외 후보에서 미리 빼야
   // 같은 기사가 두 탭에 나오지 않고, 해외 탭의 건수와 "오늘의 흐름"이 실제 목록과 어긋나지 않는다.
   async function newsWork() {
-    const krOut = krCandidates.length > 0 ? await llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: KR_NEWS_LIMIT, covered: krPick.covered })) : null;
-    const krByAi = krOut ? applyNews(krCandidates, krOut.data, krOut.by, KR_NEWS_LIMIT) : null;
+    const krOut = krCandidates.length > 0 ? await llm.run(KR_NEWS_ORDER, krNewsTask(krCandidates, { date, limit: DAILY.newsKr, covered: krPick.covered })) : null;
+    const krByAi = krOut ? applyNews(krCandidates, krOut.data, krOut.by, DAILY.newsKr) : null;
 
     const worldCandidates = krByAi ? candidates.filter(notIn(krByAi.news)) : candidates;
-    const newsOut = worldCandidates.length > 0 ? await llm.run(NEWS_ORDER, newsTask(worldCandidates, { date, covered: worldPick.covered })) : null;
-    const worldByAi = newsOut ? applyNews(worldCandidates, newsOut.data, newsOut.by) : null;
+    const newsOut = worldCandidates.length > 0 ? await llm.run(NEWS_ORDER, newsTask(worldCandidates, { date, limit: DAILY.news, covered: worldPick.covered })) : null;
+    const worldByAi = newsOut ? applyNews(worldCandidates, newsOut.data, newsOut.by, DAILY.news) : null;
 
     // AI가 못 한 쪽은 원문 그대로 싣는다. 내용을 판단할 수 없으므로 매체와 제목으로 어림잡아 나눈다:
     //   국내 탭 = 국내 후보 가운데 제목이 해외 소식처럼 보이지 않는 것
@@ -179,9 +182,9 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
     const krPool = krCandidates.filter(notIn(worldByAi?.news ?? []));
     const domesticLooking = krPool.filter((item) => !looksForeign(item.title));
     // 어림짐작이 후보를 모두 걸러 버렸으면(그날 기사 제목마다 해외 이름이 있는 경우) 탭을 비우지 않고 거르지 않은 목록을 쓴다.
-    const kr = krByAi ?? plainNews(domesticLooking.length > 0 ? domesticLooking : krPool, KR_NEWS_LIMIT);
+    const kr = krByAi ?? plainNews(domesticLooking.length > 0 ? domesticLooking : krPool, DAILY.newsKr);
     const world =
-      worldByAi ?? plainNews(worldCandidates.filter((item) => worldOnly(item) || looksForeign(item.title)).filter(notIn(kr.news)));
+      worldByAi ?? plainNews(worldCandidates.filter((item) => worldOnly(item) || looksForeign(item.title)).filter(notIn(kr.news)), DAILY.news);
     return { kr, world, usedAi: Boolean(krOut || newsOut) };
   }
 
@@ -196,7 +199,7 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   const { kr, world } = newsResult;
   const briefing = world.briefing;
   const news = world.news;
-  const trendSections = trendsOut ? applyTrends(sections, trendsOut.data, trendsOut.by) : plainTrends(sections);
+  const trendSections = trendsOut ? applyTrends(sections, trendsOut.data, trendsOut.by, DAILY.trends) : plainTrends(sections, DAILY.trends);
   const concept = conceptOut
     ? applyConcept(conceptOut.data, conceptOut.by, date)
     : glossaryConcept(pickGlossaryConcept(date, glossary, recentTerms), date);

@@ -211,7 +211,7 @@ export function searchHash(query) {
   return `#/search?q=${encodeURIComponent(String(query ?? '').trim())}`;
 }
 
-// ---------------------------------------------------------------- 하루 묶음, 라인업, 개념
+// ---------------------------------------------------------------- 하루치 기초 상식·용어, 라인업, 개념
 
 /**
  * 오늘의 개념(받아 온 판 latest에 들어 있다)과 지난 개념 목록(concepts)을 날짜가 겹치지 않게 모은다. 새것부터.
@@ -230,9 +230,33 @@ function dayNumber(dateStr) {
   return Math.round(Date.UTC(year, month - 1, day) / DAY);
 }
 
-/** 그날의 기초 묶음(용어 5 + 상식 5). 날마다 다음 주제로 넘어가고 끝나면 처음으로 돌아온다. */
-export function pickBasics(sets, dateStr) {
-  return sets[dayNumber(dateStr) % sets.length];
+// 하루에 보는 기초 상식의 수이자 용어의 수. 주제 하나(5개씩)를 하루에 다 보기에는 많아 나눠 본다.
+export const BASICS_PER_DAY = 3;
+
+/**
+ * 기초 묶음(주제마다 용어 5개와 상식 5개)을 순서대로 이어 하루치(용어 3개와 상식 3개)로 다시 나눈다.
+ * 하루치가 두 주제에 걸치면 themes에 두 주제가 순서대로 들어간다. 마지막 날에는 남은 것만 든다.
+ */
+export function dailyBasics(sets) {
+  const withTheme = (key) => sets.flatMap((set) => set[key].map((item) => ({ item, theme: set.theme })));
+  const terms = withTheme('terms');
+  const facts = withTheme('facts');
+  const days = [];
+  for (let start = 0; start < Math.max(terms.length, facts.length); start += BASICS_PER_DAY) {
+    const dayTerms = terms.slice(start, start + BASICS_PER_DAY);
+    const dayFacts = facts.slice(start, start + BASICS_PER_DAY);
+    days.push({
+      themes: [...new Set([...dayFacts, ...dayTerms].map((entry) => entry.theme))],
+      terms: dayTerms.map((entry) => entry.item),
+      facts: dayFacts.map((entry) => entry.item),
+    });
+  }
+  return days;
+}
+
+/** 그날의 하루치(dailyBasics가 나눈 것 가운데 하나). 날마다 다음 것으로 넘어가고 끝나면 처음으로 돌아온다. */
+export function pickBasics(days, dateStr) {
+  return days[dayNumber(dateStr) % days.length];
 }
 
 /**

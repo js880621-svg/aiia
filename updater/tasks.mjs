@@ -4,6 +4,7 @@
 // 원칙: 주소·출처·날짜·별 개수 같은 사실은 항상 수집한 값을 쓴다. AI는 글만 쓴다.
 import { ICON_NAMES } from '../app/src/icons.js';
 import { cleanFlow } from '../app/src/picture.js';
+import { DAILY } from './config.mjs';
 import { categoryPicture } from './github.mjs';
 import { fallbackNews } from './news.mjs';
 import { kstDate } from './study.mjs';
@@ -141,7 +142,7 @@ ${listing}
 }
 
 /** 해외 뉴스: 세계 AI 소식(모델, 제품, 연구, 정책, 산업). */
-export function newsTask(candidates, { date, limit = 12, covered = [] } = {}) {
+export function newsTask(candidates, { date, limit = DAILY.news, covered = [] } = {}) {
   return buildNewsTask(candidates, {
     name: 'news',
     date,
@@ -159,7 +160,7 @@ export function newsTask(candidates, { date, limit = 12, covered = [] } = {}) {
 }
 
 /** 국내 뉴스: 지금 한국에서 AI가 어떻게 쓰이고 있고 어떤 영향을 주는지. */
-export function krNewsTask(candidates, { date, limit = 8, covered = [] } = {}) {
+export function krNewsTask(candidates, { date, limit = DAILY.newsKr, covered = [] } = {}) {
   return buildNewsTask(candidates, {
     name: 'news_kr',
     date,
@@ -178,8 +179,8 @@ export function krNewsTask(candidates, { date, limit = 8, covered = [] } = {}) {
   });
 }
 
-/** AI가 고르고 쓴 내용을 수집한 기사에 합친다. */
-export function applyNews(candidates, data, by, limit = 12) {
+/** AI가 고르고 쓴 내용을 수집한 기사에 합친다. AI가 더 많이 골랐어도 limit건까지만 싣는다(주지 않으면 전부). */
+export function applyNews(candidates, data, by, limit = Infinity) {
   const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
   const news = data.picks.slice(0, limit).map((pick) =>
     newsItem(byId.get(pick.id), {
@@ -193,8 +194,8 @@ export function applyNews(candidates, data, by, limit = 12) {
   return { briefing: data.briefing.length > 0 ? { lines: data.briefing, by } : null, news };
 }
 
-/** AI 없이: 소스를 번갈아 가며 최근 기사를 원문 그대로 싣는다. */
-export function plainNews(candidates, limit = 12) {
+/** AI 없이: 소스를 번갈아 가며 최근 기사를 원문 그대로 limit건까지 싣는다(주지 않으면 전부). */
+export function plainNews(candidates, limit = Infinity) {
   return { briefing: null, news: fallbackNews(candidates, limit).map((candidate) => newsItem(candidate)) };
 }
 
@@ -318,14 +319,18 @@ ${listing}
 // AI의 소개가 없는 저장소. 그림은 종류를 알 수 있을 때만 일반적인 것으로 붙인다.
 const plainRepo = (repo) => ({ ...repo, summaryKo: null, useKo: null, tag: null, picture: categoryPicture(repo), by: null });
 
-/** AI가 쓴 소개를 저장소에 붙인다. AI가 부적절하다고 표시한 저장소와 빈 묶음은 뺀다. */
-export function applyTrends(sections, data, by) {
+/**
+ * AI가 쓴 소개를 저장소에 붙인다. AI가 부적절하다고 표시한 저장소와 빈 묶음은 뺀다.
+ * 묶음마다 limit개까지만 싣는다(주지 않으면 전부): 앞의 저장소가 빠지면 그 자리를 다음 저장소가 채운다.
+ */
+export function applyTrends(sections, data, by, limit = Infinity) {
   const byId = new Map(data.items.map((item) => [item.id, item]));
   return sections
     .map((section) => ({
       ...section,
       items: section.items
         .filter((repo) => !byId.get(repo.id)?.skip)
+        .slice(0, limit)
         .map((repo) => {
           const info = byId.get(repo.id);
           if (!info) return plainRepo(repo);
@@ -335,8 +340,9 @@ export function applyTrends(sections, data, by) {
     .filter((section) => section.items.length > 0);
 }
 
-export function plainTrends(sections) {
-  return sections.map((section) => ({ ...section, items: section.items.map(plainRepo) }));
+/** AI 없이: 저장소를 소개 없이 묶음마다 limit개까지 싣는다(주지 않으면 전부). */
+export function plainTrends(sections, limit = Infinity) {
+  return sections.map((section) => ({ ...section, items: section.items.slice(0, limit).map(plainRepo) }));
 }
 
 // ---------------------------------------------------------------- 오늘의 개념

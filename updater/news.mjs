@@ -126,8 +126,8 @@ export function selectCandidates(
   return picked.slice(0, limit).map((item, index) => ({ id: `${idPrefix}${index + 1}`, ...item }));
 }
 
-/** AI 요약을 못 만들었을 때 쓰는 선택: 소스를 번갈아 가며 최근 순으로 limit개. */
-export function fallbackNews(candidates, limit = 12) {
+/** AI 요약을 못 만들었을 때 쓰는 선택: 소스를 번갈아 가며 최근 순으로 limit개(주지 않으면 전부). */
+export function fallbackNews(candidates, limit = Infinity) {
   const queues = new Map();
   for (const candidate of candidates) {
     if (!queues.has(candidate.sourceId)) queues.set(candidate.sourceId, []);
