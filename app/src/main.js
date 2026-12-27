@@ -771,6 +771,8 @@ function studyView(sub) {
 
   // 기초 상식·용어는 앱에 들어 있으므로 받아 온 판의 날짜가 아니라 오늘 날짜로 고른다(판이 늦어도 날마다 넘어간다).
   const basics = pickBasics(BASIC_DAYS, todayInKorea());
+  // 한 바퀴의 마지막 날에는 남은 것만 나온다. "하루 3개씩"이라고만 적으면 빠진 것처럼 보이므로 그날은 알려 준다.
+  const leftover = basics.facts.length < BASICS_PER_DAY ? ` 오늘은 마지막 날이라 남은 ${basics.facts.length}개씩만 나옵니다.` : '';
   return h(
     'section',
     { class: 'view' },
@@ -779,7 +781,7 @@ function studyView(sub) {
     h('p', { class: 'theme' }, labeled('오늘의 주제', basics.themes.join(' · '))),
     h('p', {
       class: 'theme-note',
-      text: `기초 상식과 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.`,
+      text: `기초 상식과 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.${leftover}`,
     }),
     h(
       'section',

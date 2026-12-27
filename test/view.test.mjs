@@ -327,13 +327,13 @@ test('dailyBasics: 하루치가 두 주제에 걸치면 두 주제를 순서대�
 
 // ---------- pickBasics ----------
 
-test('pickBasics: 날짜가 하루 지날 때마다 다음 주제로 넘어가고, 끝나면 처음으로 돌아온다', () => {
-  const sets = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10'].map((id) => ({ id }));
+test('pickBasics: 날짜가 하루 지날 때마다 다음 하루치로 넘어가고, 끝나면 처음으로 돌아온다', () => {
+  const days = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10'].map((id) => ({ id }));
   // 2026-12-24는 1970-01-01부터 20811일째, 20811 % 10 = 1
-  assert.equal(pickBasics(sets, '2026-12-24').id, 'd02');
-  assert.equal(pickBasics(sets, '2026-12-25').id, 'd03');
-  assert.equal(pickBasics(sets, '2027-01-01').id, 'd10');
-  assert.equal(pickBasics(sets, '2027-01-02').id, 'd01');
+  assert.equal(pickBasics(days, '2026-12-24').id, 'd02');
+  assert.equal(pickBasics(days, '2026-12-25').id, 'd03');
+  assert.equal(pickBasics(days, '2027-01-01').id, 'd10');
+  assert.equal(pickBasics(days, '2027-01-02').id, 'd01');
 });
 
 // ---------- lineupByYear ----------

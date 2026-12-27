@@ -488,6 +488,7 @@ test('오늘의 학습에는 기초 상식 3개와 용어 3개만 나오고, 며
   assert.deepEqual(basicsOn(screen), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
   assert.ok(screen.includes('AI 기초 상식 3') && screen.includes('AI 기초 용어 3'), screen.slice(0, 400));
   assert.match(screen, /17일 가운데 5일째/);
+  assert.doesNotMatch(screen, /마지막 날이라/);
 });
 
 test('오늘의 학습: 하루치가 두 주제에 걸친 날에는 두 주제를 함께 적는다', async (t) => {
@@ -504,8 +505,34 @@ test('오늘의 학습: 한 바퀴의 마지막 날에는 남은 2개씩만 나�
   await last.loaded;
   assert.deepEqual(basicsOn(last.screen()), { facts: ['f-d10-4', 'f-d10-5'], terms: ['latency', 'rate-limit'] });
   assert.ok(last.screen().includes('AI 기초 상식 2') && last.screen().includes('AI 기초 용어 2'), last.screen().slice(0, 400));
+  assert.match(last.screen(), /17일 가운데 17일째.*마지막 날이라 남은 2개씩만 나옵니다/, '하루 3개씩이라고만 적으면 2개가 나온 날에 빠진 것처럼 보인다');
 
   const first = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2027-01-07T05:00:00.000Z' });
   await first.loaded;
   assert.deepEqual(basicsOn(first.screen()), { facts: ['f-d01-1', 'f-d01-2', 'f-d01-3'], terms: ['gui', 'cli', 'api'] });
+});
+
+// 하루치는 한국 날짜로 고른다. 한국의 자정은 UTC로 전날 15시라, UTC 날짜로 고르면 자정부터 아침 9시까지 어제 것이 나온다.
+test('오늘의 학습은 한국 시간 자정을 경계로 다음 날 것으로 넘어간다', async (t) => {
+  // 한국 시간 12월 24일 23:30 → 4일째: 둘째 주제의 마지막 하나와 셋째 주제의 첫 둘
+  const before = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-24T14:30:00.000Z' });
+  await before.loaded;
+  assert.deepEqual(basicsOn(before.screen()), { facts: ['f-d02-5', 'f-d03-1', 'f-d03-2'], terms: ['cloud', 'ai', 'machine-learning'] });
+
+  // 한국 시간 12월 25일 00:30(UTC로는 아직 24일) → 5일째
+  const after = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-24T15:30:00.000Z' });
+  await after.loaded;
+  assert.deepEqual(basicsOn(after.screen()), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
+});
+
+test('오늘의 학습을 켜 둔 채 자정을 넘기고 돌아오면 다음 날 것으로 바뀐다', async (t) => {
+  const app = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-24T14:55:00.000Z' }); // 한국 시간 24일 23:55
+  await app.loaded;
+  assert.deepEqual(basicsOn(app.screen()).terms, ['cloud', 'ai', 'machine-learning']);
+
+  await app.hide();
+  app.now += 10 * MINUTE; // 한국 시간 25일 00:05. 판을 다시 받을 만큼 지나지는 않았다
+  await app.show();
+  assert.deepEqual(basicsOn(app.screen()), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
+  assert.equal(app.requests, 1, '날만 바뀐 것이므로 판을 다시 받지는 않는다');
 });
