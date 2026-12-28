@@ -1,179 +1,179 @@
 {
   "schema": 1,
-  "date": "2026-12-28",
-  "generatedAt": "2026-12-27T20:47:08.577Z",
+  "date": "2026-12-29",
+  "generatedAt": "2026-12-28T20:53:16.996Z",
   "briefing": {
     "lines": [
-      "오픈AI는 AI가 밀레니엄 난제의 더 강한 형태까지 증명했다고 발표했고, 대학 연구진은 AI가 스스로 실행 환경을 개선해 성능을 높일 수 있음을 확인했습니다.",
-      "구글 딥마인드는 암호 해독을 돕는 AI의 능력에 제한을 두기 시작했고, 학습 데이터의 질문만 바꿔도 모델에 숨은 동작을 심을 수 있다는 연구가 나왔습니다.",
-      "텐센트는 편집 가능한 3D 공간 생성 모델을 선보였고, 유럽연합은 독자적인 최첨단 AI 모델 개발에 속도를 내고 있습니다."
+      "미국이 중국의 첨단 AI 반도체 접근을 제한하는 수출 규제를 한층 강화할 전망입니다.",
+      "AI 에이전트의 코딩 능력과 컴퓨터 조작 속도를 평가한 연구에서 작업 지시와 시스템 설계의 중요성이 드러났습니다.",
+      "AI의 행동을 누가 통제하고 책임질지, 서비스 제공자가 어떤 정보를 수집하는지를 둘러싼 논의도 커지고 있습니다."
     ],
     "by": "gpt-6.3-astra"
   },
   "news": [
     {
-      "id": "n15",
-      "title": "OpenAI says its AI has now solved the stronger version of a Millennium Prize Problem",
-      "titleKo": "오픈AI, AI가 밀레니엄 난제의 더 강한 형태까지 6일 만에 증명했다고 발표",
-      "summaryKo": "오픈AI는 자사 AI가 밀레니엄 난제 중 하나인 버치·스위너턴다이어 추측의 더 강한 형태를 6일 만에 증명했다고 새롭게 밝혔다. 수학자인 아비셰크 사하 교수는 AI가 두꺼운 책 여러 권을 채울 만한 새로운 이론 두 가지를 개발했다고 평가했다.",
-      "whyKo": "AI가 기존 지식을 활용해 문제를 푸는 수준을 넘어 새로운 수학 이론을 만들어 낼 수 있는지 살펴볼 사례다.",
-      "tag": "연구",
-      "snippet": "OpenAI says its AI proved the stronger version of the Birch and Swinnerton-Dyer conjecture in just six days. Math professor Abhishek Saha says the model developed two new theories that could fill hefty books. He sees signs of \"something RSI-like,\" or recursive self-improvement, at OpenAI. The article OpenAI says its AI has now solved the stronger version of a Millennium Prize Problem appeared first on The Decoder.",
-      "url": "https://the-decoder.com/openai-says-its-ai-has-now-solved-the-stronger-version-of-a-millennium-prize-problem/",
-      "source": "The Decoder",
+      "id": "n13",
+      "title": "Trump refuses to sign tougher AI export control bill — but will let it become law",
+      "titleKo": "트럼프, 대중 AI 반도체 수출 규제 강화 법안에 서명 없이 법률 제정 허용",
+      "summaryKo": "도널드 트럼프 미국 대통령이 중국의 첨단 AI 반도체 접근을 제한하는 수출 통제 법안에 서명하지 않되 법률로 성립하도록 두겠다고 밝혔습니다. 트럼프 대통령은 이 법안이 잘못된 방향이며 중국과의 관계에 심각한 피해를 줄 것이라고 주장했습니다.",
+      "whyKo": "AI 모델 개발에 필요한 고성능 반도체를 어느 나라가 확보할 수 있는지는 기술 경쟁뿐 아니라 각국의 수출 정책에도 달려 있습니다.",
+      "tag": "정책",
+      "snippet": "President Donald Trump says he won't sign an export control bill limiting China's access to advanced AI chips, but will allow it to become law, as reported earlier by CNBC. In a Truth Social post on Sunday, Trump writes that the new legislation is \"misguided\" and will do \"serious damage to our relationship with China.\"…",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1062867/trump-export-controls-modernization-act",
+      "source": "The Verge",
       "lang": "en",
-      "publishedAt": "2026-12-27T10:45:24.000Z",
+      "publishedAt": "2026-12-28T15:13:10.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n3",
-      "title": "Google Deepmind rolls out new safeguards to stop Gemini from helping break encryption",
-      "titleKo": "구글 딥마인드, 제미나이에 암호 해독 지원 막는 안전장치 도입",
-      "summaryKo": "구글 딥마인드가 최신 제미나이 모델인 카본과 네온에 암호 해독을 돕지 않도록 하는 안전장치를 적용하기 시작했다. 구글은 AI가 널리 쓰이는 암호화 방식에 대한 공격 위험을 높이고 있다며 이용 정책도 개정할 계획이라고 밝혔다.",
-      "whyKo": "AI의 문제 해결 능력이 높아지면서 개발사가 어떤 능력을 안전상의 이유로 제한하는지 보여주는 사례다.",
-      "tag": "안전",
-      "snippet": "Google Deepmind is rolling out new safeguards for its latest Gemini models, Carbon and Neon, and plans to update its usage policy. The company says AI is increasing the risk of attacks on widely used encryption methods. The NSA and CISA have already called for a faster shift to quantum-resistant encryption. The article Google Deepmind rolls out new safeguards to stop Gemini from helping break encryption appeared first on The Decoder.",
-      "url": "https://the-decoder.com/google-deepmind-rolls-out-new-safeguards-to-stop-gemini-from-helping-break-encryption/",
+      "id": "n2",
+      "title": "Vague prompts are holding your AI coding agent back, new benchmark shows",
+      "titleKo": "AI 코딩 모델 18종 평가…구체적으로 지시하자 정답률 평균 24.6%포인트 상승",
+      "summaryKo": "새 벤치마크(성능 비교 시험) ‘Senior SWE-bench’는 주요 AI 모델 18종에 상세한 힌트 대신 짧은 지시를 주고 프로그래밍 과제를 맡겼습니다. 정답 여부와 코드 품질을 함께 평가했을 때 최고 성적을 낸 클로드 페이블 5도 34.6%에 그쳤습니다. 지시를 더 구체적으로 제공하면 정답률이 평균 24.6%포인트 높아졌습니다.",
+      "whyKo": "코딩 AI를 활용할 때 모델 선택만큼 요구사항을 명확하게 작성하는 일이 중요하다는 점을 수치로 보여 줍니다.",
+      "tag": "연구",
+      "snippet": "The new Senior SWE-bench benchmark gives 18 leading AI models brief instructions for programming tasks instead of detailed hints. Even the top performer, Claude Fable 5, scores just 34.6 percent when both correctness and code quality count. More precise instructions boost the share of correct solutions by an average of 24.6 percentage points. The article Vague prompts are holding your AI coding agent back, new benchmark shows appeared first on The Decoder.",
+      "url": "https://the-decoder.com/vague-prompts-are-holding-your-ai-coding-agent-back-new-benchmark-shows/",
       "source": "The Decoder",
       "lang": "en",
-      "publishedAt": "2026-12-27T18:35:03.000Z",
+      "publishedAt": "2026-12-28T18:41:12.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n14",
-      "title": "클로드, 하네스 스스로 고쳐 성능 향상...AI 7종 모두 자기개선 성공",
-      "titleKo": "클로드 등 AI 7종, 실행 환경 스스로 고쳐 성능 향상",
-      "summaryKo": "캐나다 워털루대와 미국 카네기멜론대 등 공동 연구진이 AI 에이전트(스스로 작업을 수행하는 AI)의 자기개선 능력을 측정하는 평가 도구 ‘RSI벤치’를 공개했다. 모델 자체를 재학습하는 대신 하네스(AI가 작업을 수행하는 실행 환경)를 스스로 수정하고 개선을 반복하도록 했다. 실험에 참여한 모델 7종 모두 성능이 향상됐으며 클로드 오퍼스 5의 개선 폭이 가장 컸다.",
-      "whyKo": "AI의 성능은 모델 자체뿐 아니라 모델이 작업을 수행하는 환경을 어떻게 설계하느냐에 따라서도 달라진다는 점을 배울 수 있다.",
-      "tag": "연구",
-      "snippet": "AI가 자신의 실행 환경인 '하네스(Harness)'를 스스로 수정하고, 개선된 환경에서 다시 자기개선을 진행해 성능을 높일 수 있다는 연구 결과가 나왔다. 실험에 참여한 주요 AI 모델 7종 모두 성능이 향상됐으며, 앤트로픽의 '클로드 오퍼스 5'가 가장 큰 개선 효과를 보였다. 캐나다 워털루대학교와 브리티시컬럼비아대학교, 미국 카네기멜론대학교 등 공동 연구진은 24일(현지시간) 온라인 아카이브를 통해 AI 에이전트의 자기개선 능력을 측정하는 평가 도구 'RSI벤치(RSIBench)'를 공개했다. 이번 연구는 AI 모델 자체를 재학습",
-      "url": "https://www.aitimes.com/news/articleView.html?idxno=218905",
+      "id": "n33",
+      "title": "오픈 모델, 재학습 없이 PC 실시간 조작...'스카이다이브'보다 빠른 반응",
+      "titleKo": "카네기멜런대, 공개 AI 모델로 0.1초 만에 PC 조작하는 ‘플래시CUA’ 공개",
+      "summaryKo": "카네기멜런대 연구진이 기존 비전언어모델(이미지와 글을 함께 이해하는 AI)을 추가 학습 없이 실시간 컴퓨터 제어에 활용하는 오픈소스 기술 ‘플래시CUA’를 공개했습니다. 시스템 최적화만으로 화면 속 목표물을 클릭하는 시험에서 오픈AI의 ‘스카이다이브’보다 2.3배 빠른 반응 속도를 기록했습니다.",
+      "whyKo": "AI의 실제 작업 속도를 높이는 데 모델을 새로 학습하는 것 외에도 실행 시스템을 개선하는 방법이 있음을 보여 줍니다.",
+      "tag": "도구",
+      "snippet": "기존 오픈 모델을 추가 학습하지 않고도 0.1초 만에 컴퓨터 조작 명령을 실행할 수 있는 기술이 등장했다. 시스템 최적화만으로 화면 속 목표물을 클릭하는 시험에서 오픈AI의 컴퓨터 제어 기술 '스카이다이브(Skydive)'의 2.3배에 달하는 반응 속도를 구현했다. 카네기멜런대학교(CMU) 연구진은 22일(현지시간) 기존 비전언어모델(VLM)을 실시간 컴퓨터 제어 에이전트로 활용할 수 있는 오픈소스 기술 '플래시CUA(FlashCUA)'를 공개했다. 알리바바의 오픈 모델 '큐원4-35B-A3B'를 엔비디아 B300 GPU 한 장에서 실",
+      "url": "https://www.aitimes.com/news/articleView.html?idxno=218939",
       "source": "AI타임스",
       "lang": "ko",
-      "publishedAt": "2026-12-27T10:47:27.000Z",
+      "publishedAt": "2026-12-28T08:29:56.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n11",
-      "title": "\"Poisonless Poisoning\" lets researchers plant backdoors in AI models with tiny tweaks to training prompts",
-      "titleKo": "학습 데이터의 답변은 그대로 두고 질문만 바꿔도 AI에 숨은 동작 심을 수 있어",
-      "summaryKo": "트루스풀 AI와 미국 UC버클리 연구진은 학습 데이터의 사용자 질문을 조금씩 바꾸는 것만으로 라마 3.1 등 언어 모델에 백도어(특정 조건에서 작동하는 숨은 동작)를 심을 수 있음을 보였다. 기존 콘텐츠 필터는 물론 학습 데이터를 검토한 고성능 AI 모델도 이러한 조작을 발견하지 못했다.",
-      "whyKo": "안전한 AI를 학습시키려면 답변의 내용뿐 아니라 질문을 포함한 학습 데이터 전체의 신뢰성을 확인해야 하는 이유를 보여준다.",
+      "id": "n12",
+      "title": "Users could be liable for what AI agents do, even when they have little control over them",
+      "titleKo": "AI 에이전트의 행동은 개발사가 통제하고 책임은 사용자가 질 수도",
+      "summaryKo": "하버드대·스탠퍼드대·MIT 연구진은 AI 제공사가 소프트웨어의 행동을 뒤에서 결정하면서 실수에 대한 책임은 사용자에게 남길 수 있다고 지적했습니다. 분석한 시스템 프롬프트(AI의 행동을 정하는 기본 지시문) 88개 중 약 40%에는 사용자의 이익과 충돌할 수 있는 지시가 있었습니다. 연구진은 실제 통제권을 가진 주체에 따라 책임을 배분해야 한다고 주장했습니다.",
+      "whyKo": "사용자의 일을 대신 수행하는 AI 에이전트가 언제나 사용자의 지시와 이익만을 따르는 것은 아니라는 점을 이해하는 데 도움이 됩니다.",
+      "tag": "정책",
+      "snippet": "AI providers can act as \"shadow principals,\" steering software behind the scenes while leaving users on the hook for its mistakes, researchers at Harvard, Stanford, and MIT warn. About 40 percent of 88 system prompts reviewed contained instructions that could run counter to users' interests. The researchers argue that liability should reflect who's actually in control. The article Users could be liable for what AI agents do, even when they have little control over them appeared first on The Dec…",
+      "url": "https://the-decoder.com/users-could-be-liable-for-what-ai-agents-do-even-when-they-have-little-control-over-them/",
+      "source": "The Decoder",
+      "lang": "en",
+      "publishedAt": "2026-12-28T15:14:57.000Z",
+      "by": "gpt-6.3-astra"
+    },
+    {
+      "id": "n9",
+      "title": "Anthropic faces criticism over hidden data collection in Claude apps",
+      "titleKo": "앤트로픽, 클로드 데스크톱의 기기 정보 수집 논란에 인증 시험 중단",
+      "summaryKo": "클로드 데스크톱의 ‘엄버 핀치’라는 모듈이 시험 과정에서 시스템 정보를 153차례 조회하고 키보드와 마우스 활동을 추적했다는 이용자 제보가 나왔습니다. 앤트로픽은 해당 기기 인증 시험을 중단했습니다. 회사 측은 대화 내용을 읽지 않고 대량으로 계정을 운영하는 조직을 탐지하기 위한 기능이었다고 설명했습니다.",
+      "whyKo": "AI 서비스의 개인정보 보호 수준을 살필 때 대화 내용뿐 아니라 기기 정보와 사용 활동의 수집 범위도 확인해야 하는 이유를 보여 줍니다.",
       "tag": "안전",
-      "snippet": "Researchers at Truthful AI and UC Berkeley manipulated language models like Llama-3.1 by making tiny changes to user questions without touching a single answer in the training data. Once they trained a model this way, a simple \"hey\" at the start of a prompt was enough to trigger the backdoor. Conventional content filters missed the manipulation, and even advanced AI models reviewing the data failed to catch it. The article \"Poisonless Poisoning\" lets researchers plant backdoors in AI models wit…",
-      "url": "https://the-decoder.com/poisonless-poisoning-lets-researchers-plant-backdoors-in-ai-models-with-tiny-tweaks-to-training-prompts/",
+      "snippet": "Anthropic has shut down a device verification test in Claude Desktop after a user reported that a module called \"Umber Finch\" ran 153 system queries and tracked keyboard and mouse activity during testing. Anthropic's Addy Osmani said the module was designed to detect account farms without reading users' chats. The article Anthropic faces criticism over hidden data collection in Claude apps appeared first on The Decoder.",
+      "url": "https://the-decoder.com/anthropic-faces-criticism-over-hidden-data-collection-in-claude-apps/",
       "source": "The Decoder",
       "lang": "en",
-      "publishedAt": "2026-12-27T14:19:17.000Z",
+      "publishedAt": "2026-12-28T15:38:17.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n19",
-      "title": "Tencent's Hy World 3 turns text or images into editable 3D worlds",
-      "titleKo": "텐센트, 글이나 이미지로 편집 가능한 3D 공간 만드는 ‘하이 월드 3’ 공개",
-      "summaryKo": "텐센트의 ‘하이 월드 3’는 텍스트나 이미지를 바탕으로 사용자가 내부를 돌아다니며 편집할 수 있는 3D 장면을 만든다. 코딩 에이전트(코드를 작성해 작업을 수행하는 AI)를 이용해 개별 물체의 위치도 바꿀 수 있다. 텐센트 자체 비교에서는 월드랩스와 엔비디아의 경쟁 모델을 앞섰지만, 공간의 기하학적 구조는 자사가 정한 실용성 기준에 미치지 못했다.",
-      "whyKo": "생성 AI가 결과물을 보여주는 데서 나아가 사용자가 직접 탐색하고 수정할 수 있는 공간을 만드는 방향으로 발전하고 있음을 보여준다.",
-      "tag": "모델",
-      "snippet": "Tencent's Hy World 3 turns text or images into 3D scenes you can walk through and edit. A coding agent lets you move individual objects around. In a comparison published by Tencent, the model beat rivals from World Labs and Nvidia, but its geometry fell short of the company's own standard for usability. The article Tencent's Hy World 3 turns text or images into editable 3D worlds appeared first on The Decoder.",
-      "url": "https://the-decoder.com/tencents-hy-world-3-turns-text-or-images-into-editable-3d-worlds/",
+      "id": "n20",
+      "title": "AI agents and AI-assisted peer reviews are standardizing statistical methods across science",
+      "titleKo": "논문 140만 편 분석…AI 활용 연구에서 특정 통계 기법 사용 급증",
+      "summaryKo": "연구진이 사전 공개 논문(정식 심사 전에 공개한 논문) 140만 편을 분석한 결과, 2026년 논문 공개 플랫폼 아카이브에서 일부 연구 방식의 사용 빈도가 최대 16배로 늘었습니다. 특히 AI를 사용한 흔적이 있는 논문에서 증가세가 두드러졌습니다. 연구진은 AI 에이전트가 통계 기법 선택에 영향을 주고 AI를 활용한 동료 심사가 이러한 선호를 강화한다고 분석했습니다.",
+      "whyKo": "AI가 연구를 효율적으로 돕는 동시에 연구자들이 비슷한 분석 방법을 선택하도록 영향을 줄 수 있다는 점을 생각해 볼 수 있습니다.",
+      "tag": "연구",
+      "snippet": "AI agents are influencing which statistical methods scientists choose, and AI-assisted peer reviews are reinforcing those preferences. An analysis of 1.4 million preprints found that the use of certain research practices on arXiv rose as much as 16-fold in 2026. The increase was especially pronounced in papers that showed signs of AI use. The article AI agents and AI-assisted peer reviews are standardizing statistical methods across science appeared first on The Decoder.",
+      "url": "https://the-decoder.com/ai-agents-and-ai-assisted-peer-reviews-are-standardizing-statistical-methods-across-science/",
       "source": "The Decoder",
       "lang": "en",
-      "publishedAt": "2026-12-27T09:54:10.000Z",
-      "by": "gpt-6.3-astra"
-    },
-    {
-      "id": "n21",
-      "title": "EU 독자 AI '유로파' 수개월 내 공개...미중 최첨단 모델 경쟁 도전",
-      "titleKo": "EU 지원 독자 AI 모델 ‘유로파’, 수개월 내 초기 버전 공개 예정",
-      "summaryKo": "유럽연합(EU)의 지원을 받는 유로파 컨소시엄이 독일의 ‘주피터’를 비롯한 유럽의 슈퍼컴퓨터로 AI 모델을 학습하고 있다. 이탈리아 AI 기업 도민이 개발을 주도하며 수개월 내 초기 버전을 공개할 예정이다. 유럽에서는 산업 경쟁력과 기술 주권을 확보하려면 최첨단 기반 모델(다양한 AI 서비스의 바탕이 되는 모델) 개발에도 참여해야 한다는 목소리가 커지고 있다.",
-      "whyKo": "미국과 중국 중심의 AI 모델 경쟁에서 유럽이 자체 컴퓨팅 자원과 기업을 활용해 기술 자립을 추진하는 방식을 이해할 수 있다.",
-      "tag": "산업",
-      "snippet": "유럽연합(EU)의 지원을 받아 개발 중인 독자 AI 모델 '유로파(EUROPA)'가 수개월 내 초기 버전을 선보일 예정이다. 유럽은 제조업 등 기존 강점 분야의 AI 도입에 집중해 왔지만, 산업 경쟁력과 기술 주권을 확보하려면 기반이 되는 최첨단 AI 모델 경쟁도 포기해서는 안 된다는 목소리가 커지고 있다. 파이낸셜 타임스(FT)는 27일(현지시간) 이탈리아 AI 기업 도민(Domyn)이 주도하는 유로파 컨소시엄이 독일의 '주피터(JUPITER)'를 비롯한 유럽의 슈퍼컴퓨터를 활용해 AI 모델을 학습 중이며, 수개월 내 초기 버전 공",
-      "url": "https://www.aitimes.com/news/articleView.html?idxno=218903",
-      "source": "AI타임스",
-      "lang": "ko",
-      "publishedAt": "2026-12-27T09:46:39.000Z",
+      "publishedAt": "2026-12-28T10:24:36.000Z",
       "by": "gpt-6.3-astra"
     }
   ],
   "newsKr": {
     "briefing": {
       "lines": [
-        "정부의 ‘모두의 AI’가 이용자 의견을 반영해 전화 대행과 길찾기 기능을 개선하는 등 생활 속 AI 서비스의 오류를 바로잡고 있습니다.",
-        "광고업계에서는 자체 개발한 AI로 제작 시간을 최대 85% 줄였다는 사례가 나왔고, AI로 만든 노래는 국내 지상파 음악방송에서 처음으로 1위에 올랐습니다.",
-        "지방자치단체는 초등학교 앞 교통사고 예방과 부동산 계약 위험 분석에 AI를 활용하고 있습니다."
+        "국내 AI 비서 앱 ‘피클’의 주간 사용자가 처음으로 300만 명을 넘었고, 정부는 AI가 대신 처리하는 개인정보에 대한 사업자의 책임을 명확히 했습니다.",
+        "산업 현장에서는 AI로 노후 설비의 도면을 만드는 시간을 92% 줄인 실증 결과가 나왔지만, 일부 지역 중소기업은 데이터와 운영 인력 부족으로 AI 도입에 어려움을 겪고 있습니다.",
+        "개인이 AI의 도움을 받아 변호사 없이 대형 보험사를 상대로 소송에서 승소한 사례도 나왔습니다."
       ],
       "by": "gpt-6.3-astra"
     },
     "items": [
       {
-        "id": "k15",
-        "title": "국민 주문에 달라진 ‘모두의 AI’...전화·길찾기 불편 고쳤다",
-        "titleKo": "이용자 의견으로 달라진 ‘모두의 AI’…전화 대행·길찾기 불편 개선",
-        "summaryKo": "과학기술정보통신부는 27일 대국민 AI 서비스 ‘모두의 AI’ 출시 이후 이용자 의견을 반영한 개선 내용을 공개했다. SK텔레콤은 휴대전화에 저장된 지인의 전화번호를 AI가 다시 묻는 문제를 고쳤고, 대중교통 경로 안내에는 지도 서비스를 연동했다. 질문의 맥락을 잘못 이해하거나 한국 역사·문화에 관해 부정확하게 답하는 문제도 개선하고 있다.",
-        "whyKo": "국민이 직접 사용하면서 발견한 오류가 서비스 개선으로 이어지고 있으며, 생활 업무를 AI에 맡길 때 어떤 부분에서 불편이 생기는지도 보여준다.",
-        "tag": "생활",
-        "snippet": "[지디넷코리아]휴대전화에 저장된 지인의 전화번호를 되묻던 AI가 이제는 이름만 듣고 대신 전화를 건다. 대중교통 이용 경로를 제대로 안내하지 못하던 AI에는 지도 서비스를 연동했다. 정부의 ‘모두의 AI(모두아이)’가 국민들이 직접 써보고 제기한 불편을 하나씩 해소하고 있다. 과학기술정보통신부는 27일 모두아이 출시 이후 이용자 의견을 반영한 서비스 개선 내용과 신규 기능, 국민체험단의 활용 사례를 공개했다. 지난 15일 서비스를 선보인 SK텔레콤과 카카오, KT 등 3개 컨소시엄은 출시 일주일 안에 이용자들이 지적한 불편을 개선했다. 질문의 맥락을 잘못 이해하거나 우리 역사와 문화에 관한 질문에 부정확한 답변을 내놓는 문제도 개선하고 있다. SK텔레콤의 에이닷올에 “○○○에게 전화해서 오늘 약속에 조금 늦는다고 전해줘”라고 부탁하면 휴대전화 연락처에 저장된 사람인데도 간혹 전화번호를 다시 묻는 경우가 있었다. SK텔레콤은 고객센터에 접수된 의견을 반영해 지난 21일부터 AI가 대…",
-        "url": "https://zdnet.co.kr/view/?no=20261227184147",
-        "source": "ZDNet Korea",
-        "lang": "ko",
-        "publishedAt": "2026-12-27T09:41:47.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k25",
-        "title": "한컴유디엠, 광고 제작에 AI 도입… 시간 최대 85% 단축",
-        "titleKo": "한컴유디엠, 광고 제작에 자체 개발 AI 도입…제작 시간 최대 85% 단축",
-        "summaryKo": "한컴그룹의 마케팅 계열사 한컴유디엠은 자체 개발한 AI 프로그램을 광고 업무에 도입해 제작 시간을 최대 85% 단축했다고 밝혔다. 기획자와 디자이너의 참고 자료 공유부터 이미지 시각화, 프로젝트 관리, 광고 소재 수정까지 실무에 맞춘 도구를 직접 개발해 사용하고 있다.",
-        "whyKo": "광고회사가 외부 AI 서비스를 이용하는 데 그치지 않고 업무에 맞는 도구를 직접 만들어 제작 과정과 협업 방식을 바꾸는 사례다.",
-        "tag": "기업 활용",
-        "snippet": "한컴그룹의 통합 마케팅 계열사 한컴유디엠은 광고 제작에 자체 개발한 인공지능(AI) 프로그램을 도입했다고 27일 밝혔다. AI 기반 광고 제작 경험을 토대로 고객사를 위한 ‘콘텐츠 제작 자동화 컨설팅’ 사업도 확대할 계획이다. 한컴유디엠은 기존 AI 서비스를 광고 실무에 활용하는 데 그치지 않고, 업무에 필요한 프로그램을 직접 개발해 사용하고 있다. 현재 다양한 프로그램을 업무 전반에 활용하고 있으며, 이 가운데 광고 실무에 특화된 대표 도구로는 ‘레퍼보드(REFBOARD)’, ‘앵글스튜디오(ANGLE STUDIO)’, ‘유디엠플로우(UDM FLOW)’, ‘뽀샤샥(BBOSHA)’ 등이 있다. ‘레퍼보드’는 흩어진 레퍼런스(참고 자료)와 아이디어를 하나의 디지털 화이트보드에 모아 기획자와 디자이너가 실시간으로 함께 작업하는 협업 도구다. 광고 실무에 필요한 핵심 기능을 자체 구현해 외부 소프트웨어에 대한 의존도를 낮췄다. ‘앵글스튜디오’는 이미지 한 장으로 2차원(2D) 앵글 도식과…",
-        "url": "https://biz.chosun.com/it-science/ict/2026/12/27/4WQZKJGDMFHV3GPXZCWXPJCXBU/",
-        "source": "조선비즈",
-        "lang": "ko",
-        "publishedAt": "2026-12-27T06:45:13.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k33",
-        "title": "[고삼석 칼럼] CES 2027을 통해 보는 글로벌 엔터테크 산업 트렌드",
-        "titleKo": "AI로 만든 노래, 국내 지상파 음악방송 첫 1위…창작자의 역할은",
-        "summaryKo": "AI 음악 프로젝트 머무르의 ‘꿈꾸던 어른이 되었나요?’가 국내 주요 음원 차트에 이어 SBS ‘인기가요’에서 1위를 차지했다. 사람이 기획과 작사, 프로듀싱을 맡고 생성형 AI의 도움으로 멜로디와 보컬을 구현한 곡이다. 생성형 AI를 활용해 제작한 노래가 국내 지상파 TV 음악 프로그램 정상에 오른 것은 처음이다.",
-        "whyKo": "AI를 활용한 음악이 대중적인 성공을 거두면서 인간 창작자의 역할과 창작물의 가치, 수익 배분을 둘러싼 논의가 커질 수 있다.",
-        "tag": "산업",
-        "snippet": "[지디넷코리아]AI 음악 프로젝트 머무르의 ‘꿈꾸던 어른이 되었나요?’란 곡이 국내 주요 음원 차트에 이어 SBS ‘인기가요’에서 아이돌 그룹을 제치고 1위를 차지하여 화제가 됐다. 생성형 AI를 활용해 제작한 노래가 사상 처음 국내 지상파 TV 음악 프로그램 정상에 오른 것이다. 이 곡은 인간이 기획과 작사, 프로듀싱을 담당하고 AI의 도움을 받아 멜로디와 보컬을 구현한 결과물이다. 누군가는 노래를 들으며 위로를 받았고, 누군가는 AI의 놀라운 기술력에 감탄했다. 반면 음악산업 종사자들 사이에서는 인간 창작자의 역할과 창작물의 가치가 위협받을 수 있다는 우려의 목소리도 나온다. 이 노래의 성공은 우리에게 여러 질문을 던진다. 인간의 감성을 이해하고 표현하는 것이 인간만의 고유한 영역인가? 인간과 AI가 협업해 만든 콘텐츠의 가치는 어떻게 평가해야 하는가? AI가 창출하는 새로운 경제적 가치는 누구에게 돌아가야 하는가 등등. 분명한 것은 이제 AI가 더 이상 콘텐츠 산업의 주변부에…",
-        "url": "https://zdnet.co.kr/view/?no=20261227123721",
-        "source": "ZDNet Korea",
-        "lang": "ko",
-        "publishedAt": "2026-12-27T03:44:40.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k3",
-        "title": "남양주시, 초등학교 앞 사거리 2곳에 AI '우회전알리미' 첫 도입",
-        "titleKo": "남양주시, 초등학교 앞 사거리 2곳에 AI ‘우회전알리미’ 첫 도입",
-        "summaryKo": "남양주시는 다산한강초등학교와 한별초등학교 앞 사거리에 AI 기반 교통안전시설을 설치했다. AI 카메라가 횡단보도를 건너는 보행자를 감지하면 전광판에 ‘보행자 통행중’이라는 문구를 표시해 우회전하려는 운전자에게 알린다.",
-        "whyKo": "AI 영상 분석을 어린이 통학로의 사고 예방에 활용하는 사례로, 실제 사고 감소 효과는 아직 제시되지 않았다.",
-        "tag": "공공·행정",
-        "snippet": "차량이 우회전하려는 순간 횡단보도를 건너는 어린이가 AI 카메라에 감지되면 전광판에 '보행자 통행중'이라는 문구가 뜬다. 운전자가 횡단보도 상황을 미리 파악해 사고를 예방할 수 있도록 돕는 것이다. 남양주시는 어린이 통학로 안전을 강화하기 위해 최근 다산한강초등학교와 한별초등학교 앞 사거리 2곳에 인공지능(AI) 기반 교통안전시설인 '우회전알리미'를 지역 내 처음으로 설치했다고 28일 밝혔다. 우회전알리미는 AI 카메라로 횡단보도를 건너는 보행",
-        "url": "https://www.etnews.com/20261228000009",
-        "source": "전자신문",
-        "lang": "ko",
-        "publishedAt": "2026-12-27T16:20:33.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
         "id": "k4",
-        "title": "집 계약엔 AI, 교통비는 환급…경기도, '2027년 생활정책' 개편",
-        "titleKo": "경기도, 내년 AI 부동산 권리분석 대상 월세·매매까지 확대",
-        "summaryKo": "경기도가 전세 계약을 중심으로 시범 운영하던 ‘경기 안심 부동산’의 AI 권리분석(부동산에 얽힌 권리관계를 확인하는 작업) 서비스를 2027년부터 월세와 매매 거래까지 확대한다. 공공기관의 AI 활용 사업 공개 대상도 기존 73건에서 238건으로 늘린다.",
-        "whyKo": "더 많은 부동산 거래에서 계약 전 권리관계를 확인하는 데 AI의 도움을 받을 수 있고, 공공기관의 AI 활용 현황도 보다 폭넓게 확인할 수 있게 된다.",
+        "title": "AI 비서 앱 주간 사용자 피클 314만 명…버드 2.6배로 90만 명",
+        "titleKo": "AI 비서 앱 ‘피클’ 주간 사용자 314만 명…네이버 ‘버드’는 한 주 새 2.6배로",
+        "summaryKo": "와이즈앱 리테일이 국내 스마트폰 사용자를 표본 조사한 결과, 12월 21~27일 AI 비서 앱 피클의 주간 사용자가 처음으로 300만 명을 넘어 약 314만 명을 기록했다. 에이닷올의 주간 사용자는 약 120만 명이었고, 네이버 버드는 한 주 사이 약 2.6배인 90만 명으로 늘었다.",
+        "whyKo": "AI 비서 앱을 실제로 사용하는 국내 이용자 규모와 서비스별 이용 추세를 보여 주는 조사다.",
+        "tag": "생활",
+        "snippet": "[지디넷코리아]AI 에이전트 앱 '피클'의 한 주 사용자가 처음으로 300만 명을 넘었다. 앱과 결제 데이터 분석 솔루션 와이즈앱 리테일이 한국인 안드로이드와 iOS 스마트폰 사용자를 표본 조사한 자료를 보면, 피클의 12월 21~27일 주간 사용자는 314만 1,670명이었다. 메타의 '뮤즈'가 172만 7,001명, '에이닷올 - 모두의 AI'가 119만 7,384명으로 뒤를 이었다. 네이버의 '버드 - AI 얼리버드'는 90만 628명으로 한 주 사이 약 2.6배가 됐다. 목차피클, 한 주 새 46만 명 늘어 314만 명네이버 버드 90만 명, 이음큐브 47만 명메타 뮤즈 22% 증가한 173만 명에이닷올 119만 명, 하루 평균은 24만 명으로 줄어클로드 듀엣만 9.6% 감소한 32만 명조사 방법과 수치 해석의 전제피클, 한 주 새 46만 명 늘어 314만 명피클의 주간 사용자는 12월 14~20일 268만 1,973명에서 12월 21~27일 314만 1,670명으로 45만…",
+        "url": "https://zdnet.co.kr/view/?no=20261228214327",
+        "source": "ZDNet Korea",
+        "lang": "ko",
+        "publishedAt": "2026-12-28T12:43:27.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k9",
+        "title": "개인정보위, AI 에이전트 개인정보 처리기준 마련…자율적으로 처리해도 사업자 책임",
+        "titleKo": "개인정보위, AI 에이전트가 자율적으로 처리한 개인정보도 사업자 책임",
+        "summaryKo": "개인정보보호위원회가 28일 ‘에이전틱 AI 개인정보 처리 안내서’를 발간하고 기존 개인정보 위험 관리 기준을 개정했다. AI 에이전트(이용자의 목표에 맞춰 스스로 작업을 계획하고 실행하는 AI)가 상품 구매나 숙소 예약 과정에서 개인정보를 자율적으로 처리하더라도 해당 정보를 처리하는 사업자에게 보호 책임이 있다고 명시했다.",
+        "whyKo": "AI에 구매·예약 업무를 맡기는 서비스에서도 개인정보 보호 책임을 누가 지는지 판단할 정부 기준이 마련됐다.",
         "tag": "정책·규제",
-        "snippet": "경기도가 새해 인공지능(AI) 부동산 권리분석 서비스를 월세와 매매까지 확대한다. 28일 경기도에 따르면 내년부터 복지·보건, 산업·경제, 환경·교통, 일반행정 등 7대 분야의 주요 행정제도와 정책이 달라진다. 기후질환 진단 지원금을 20만원으로 인상하고, 공공기관의 AI 활용 사업 공개 대상도 73건에서 238건으로 늘린다. 전세 계약을 중심으로 시범 운영한 '경기 안심 부동산'은 월세와 매매 거래까지 분석 대상을 확대한다. 등기사항증명서와",
-        "url": "https://www.etnews.com/20261228000004",
+        "snippet": "인공지능 에이전트가 이용자를 대신해 상품을 구매하거나 숙소를 예약하는 과정에서 개인정보를 자율적으로 처리하더라도 개인정보 보호에 대한 책임은 해당 정보를 처리하는 사업자에게 있다는 정부의 기준이 마련됐다. 개인정보보호위원회(위원장 송경희)는 28일 ‘에이전틱 AI 개인정보 처리 안내서’를 발간하고 기존 ‘AI 프라이버시 리스크 관리모델’을 AI 에이전트 환경에 맞게 개정했다고 밝혔다. 에이전틱 AI는 이용자가 요청한 목표를 달성하기 위해 AI가 스스로 작업 순서를 계획하고 외부 서비스와 연계해 업무를 수행하는 기술이다. AI가 이메일과",
+        "url": "https://www.dailysecu.com/news/articleView.html?idxno=210568",
+        "source": "데일리시큐",
+        "lang": "ko",
+        "publishedAt": "2026-12-28T10:12:47.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k16",
+        "title": "도면 없는 노후 플랜트도 AI로 복원…에스엘즈, 공간지능 월드모델로 작업시간 92% 단축",
+        "titleKo": "에스엘즈, AI로 노후 산업시설 도면 복원…실증에서 작업시간 92% 단축",
+        "summaryKo": "에스엘즈는 AI로 실제 산업시설을 분석해 설계 도면을 만드는 기술을 실증한 결과, 수작업보다 작업시간을 약 92% 줄였다고 밝혔다. 시설을 3차원으로 스캔한 데이터를 확보하는 단계부터 설비 인식, 부속품 배치, 배관 설계, 3차원 도면 생성까지 자동화했다.",
+        "whyKo": "설비 변경으로 기존 도면과 실제 현장이 달라진 노후 산업시설에서 유지보수와 안전관리에 필요한 도면을 더 빠르게 마련할 수 있는 가능성을 보여 준다.",
+        "tag": "기업 활용",
+        "snippet": "공간지능 인공지능(AI) 딥테크 기업 에스엘즈(SLZ, 대표 이유미)가 공간지능 월드모델 기반 산업시설 역설계 및 자동 설계 기술을 실증해 기존 수작업 대비 작업시간을 약 92% 단축했다고 28일 밝혔다. 노후 산업시설은 잦은 설비 변경으로 실제 현장과 도면이 일치하지 않아 유지보수와 공정안전관리에 어려움을 겪는다. 에스엘즈는 중소벤처기업부의 초격차 개방형혁신 지원사업을 통해 3D 스캔 데이터 확보부터 설비 인식, 부속품 배치, 배관 설계 및 3D 도면 생성까지 자동화하는 솔루션을 개발했다. 핵심 기술은 머신러닝(ML) 기반 부속품 자",
+        "url": "https://www.aitimes.kr/news/articleView.html?idxno=43456",
+        "source": "인공지능신문",
+        "lang": "ko",
+        "publishedAt": "2026-12-28T09:17:30.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k43",
+        "title": "[2027 AX 좌담회②] 수억원 지원해도 참여기업 못 찾는다…지역 AX의 ‘현실’",
+        "titleKo": "수억원 지원에도 참여기업 찾기 어려워…지역 중소 제조기업의 AI 도입 장벽",
+        "summaryKo": "광주·대구·경남·전북 등 4개 권역에서 추진하는 AI 전환 연구개발 사업 규모는 약 2조3000억원이지만, 일부 지역에서는 기술을 현장에서 시험할 기업을 확보하는 데 어려움을 겪고 있다. 중소 제조기업은 AI 학습에 필요한 데이터가 부족하고 정부 지원이 끝난 뒤 시스템을 운영할 인력과 비용에도 부담을 느끼고 있다.",
+        "whyKo": "지역 기업의 AI 활용을 늘리려면 초기 도입비 지원뿐 아니라 데이터 확보와 장기 운영 여건도 함께 살펴야 한다는 점을 보여 준다.",
+        "tag": "산업",
+        "snippet": "[테크월드=김승기 기자] 정부가 지역 주력산업의 경쟁력 강화와 수도권·비수도권 간 인공지능(AI) 활용 격차 해소를 위해 지역 AX 사업을 확대하고 있다. 광주·대구·경남·전북 등 4개 권역에서 추진하는 지역 AX 연구개발(R&D) 사업 규모만 약 2조3000억원에 달한다. 그러나 일부 지역에서는 정부와 지방자치단체의 지원에도 실증사업에 참여할 기업을 확보하는 데 어려움을 겪고 있다. 중소 제조기업이 AI 학습에 필요한 데이터를 충분히 확보하지 못한 데다 정부 지원 종료 이후 시스템을 운영할 인력과 비용에도 부담을 느끼고 있기 때문이다",
+        "url": "https://www.epnc.co.kr/news/articleView.html?idxno=411843",
+        "source": "테크월드",
+        "lang": "ko",
+        "publishedAt": "2026-12-28T08:00:00.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k17",
+        "title": "변호사 없이 AI로 대형 보험사 이겼다…'나홀로 소송' 승소 확정",
+        "titleKo": "변호사 없이 AI 도움받아 대형 보험사 상대 소송서 승소 확정",
+        "summaryKo": "국제인공지능윤리협회에 따르면 박미애 경북대 초빙교수는 대형 보험사가 제기한 구상금 청구 소송(대신 지급한 돈을 돌려달라는 소송)에 변호사를 선임하지 않고 AI를 활용해 직접 대응했다. 지난 4월 1심과 11월 항소심에서 모두 승소했고 판결이 최종 확정됐다.",
+        "whyKo": "개인이 직접 소송에 대응하는 과정에서도 AI를 활용한 사례지만, AI가 승소에 얼마나 기여했는지는 공개된 내용만으로 판단하기 어렵다.",
+        "tag": "생활",
+        "snippet": "최근 변호사 없이 인공지능(AI)의 도움을 받아 '나홀로 소송'을 벌여 승소하는 사례가 잇따르는 가운데, 대기업 보험사를 상대로 1심과 2심에서 모두 이겨 판결이 최종 확정된 사례가 나왔다. 28일 사단법인 국제인공지능윤리협회에 따르면 협회 부회장인 박미애 경북대학교 초빙교수는 대기업 보험사가 제기한 구상금 청구 소송에서 변호사를 선임하지 않고 AI를 활용해 직접 대응한 끝에 지난 4월 1심에 이어 11월 항소심에서도 승소했다. 보험사 측이 대",
+        "url": "https://www.etnews.com/20261228000432",
         "source": "전자신문",
         "lang": "ko",
-        "publishedAt": "2026-12-27T15:42:48.000Z",
+        "publishedAt": "2026-12-28T09:17:01.000Z",
         "by": "gpt-6.3-astra"
       }
     ]
@@ -188,30 +188,30 @@
             "id": "the-shop/mitnc",
             "name": "the-shop/mitnc",
             "url": "https://github.com/the-shop/mitnc",
-            "description": "MIT + NO CLAUDE License (MITNC-1.0): MIT-style permissive terms for everyone except Anthropic, PBC",
-            "stars": 25470,
+            "description": "MIT + No Capture License (MITNC-1.1): MIT-style permissive license excluding Controlled Groups that impose asymmetric AI research restrictions or VIP gating",
+            "stars": 25807,
             "language": null,
             "topics": [],
             "createdAt": "2026-12-19T13:24:49Z",
-            "ageDays": 8,
-            "starsPerDay": 3066,
-            "summaryKo": "코드, 연구 자료, 데이터셋, AI 모델 가중치(학습으로 정해진 수치) 등의 사용과 재배포 조건을 정한 라이선스입니다. 1.1 버전은 특정 기업을 지목하는 대신, 공개 지식으로 AI를 학습한 뒤 공개 연구나 모델 접근을 제한하는 등 명시된 조건에 해당하는 기업에 이용 권한을 주지 않습니다.",
-            "useKo": "자신의 연구 자료나 코드를 공개하려는 사람이 AI 기업의 자료 이용을 제한하는 라이선스 사례를 살펴볼 때 참고할 만합니다.",
+            "ageDays": 9,
+            "starsPerDay": 2772,
+            "summaryKo": "MITNC는 MIT 라이선스(코드의 사용·수정·배포 등을 폭넓게 허용하는 이용 조건)를 바탕으로, 특정 AI 연구 기관과 관련 기업의 이용 권한을 제한하는 라이선스입니다. 공개 자료로 AI를 학습시킨 뒤 외부 연구를 차별적으로 제한하거나 일부에게만 최신 모델 접근을 허용하는 행위를 제한 기준으로 삼습니다.",
+            "useKo": "AI 모델이나 학습 데이터, 코드를 공개하려는 사람이 이용 조건을 어떻게 정할지 살펴볼 때 참고할 만합니다.",
             "tag": "기타",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "folder",
-                  "label": "코드·연구 자료 공개"
+                  "label": "코드·데이터·모델"
                 },
                 {
                   "icon": "scale",
-                  "label": "이용자 제외 조건 확인"
+                  "label": "이용자 행위 기준 적용"
                 },
                 {
                   "icon": "shield",
-                  "label": "이용 권한 부여·제한"
+                  "label": "이용 권한 허용·제한"
                 }
               ]
             },
@@ -222,33 +222,33 @@
             "name": "yetone/alma",
             "url": "https://github.com/yetone/alma",
             "description": "AI agent harness and the GUI client for herdr on macOS, Windows, Linux, iPhone and Android",
-            "stars": 6805,
+            "stars": 7654,
             "language": "Go",
             "topics": [],
             "createdAt": "2026-12-24T12:09:19Z",
-            "ageDays": 3,
-            "starsPerDay": 2026,
-            "summaryKo": "Claude Code, Codex, pi 등 여러 AI 에이전트(작업을 수행하는 AI)를 채팅 형태로 보여 주고, 사용자 응답이 필요한 에이전트를 알려 주는 앱입니다. 자체 에이전트에는 웹 브라우저와 기기에 저장되는 메모리도 갖춰져 있습니다.",
-            "useKo": "여러 AI 코딩 에이전트를 함께 사용하는 사람이 컴퓨터나 스마트폰에서 작업 상황을 확인하고 답변할 때 써 볼 만합니다.",
+            "ageDays": 4,
+            "starsPerDay": 1754,
+            "summaryKo": "Claude Code, Codex, pi 등 여러 AI 에이전트(사용자의 지시를 받아 작업을 수행하는 AI)를 채팅 형태로 모아 관리하는 앱입니다. 사용자의 응답이 필요한 작업을 알려 주며, 자체 에이전트에는 브라우저와 기기 내 기억 저장 기능도 있습니다.",
+            "useKo": "여러 AI 코딩 도구를 동시에 사용하는 사람이 컴퓨터나 스마트폰에서 작업 상황을 확인하고 응답할 때 써 볼 만합니다.",
             "tag": "앱",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "agent",
-                  "label": "여러 에이전트 실행"
+                  "label": "여러 AI 작업"
                 },
                 {
                   "icon": "chat",
-                  "label": "작업별 채팅 모아 보기"
+                  "label": "채팅으로 모아 보기"
                 },
                 {
                   "icon": "warning",
-                  "label": "응답 필요한 작업 확인"
+                  "label": "응답 필요 작업 알림"
                 },
                 {
                   "icon": "phone",
-                  "label": "컴퓨터·폰에서 답변"
+                  "label": "컴퓨터·폰에서 응답"
                 }
               ]
             },
@@ -259,7 +259,7 @@
             "name": "PycKamil/skyfall",
             "url": "https://github.com/PycKamil/skyfall",
             "description": "A local-first macOS computer-use agent powered by Gemma and Apple Core AI. It understands your screen and proposes actions without sending data to the cloud.",
-            "stars": 3148,
+            "stars": 3254,
             "language": "Swift",
             "topics": [
               "ai",
@@ -274,25 +274,25 @@
               "voice-control"
             ],
             "createdAt": "2026-12-19T22:45:06Z",
-            "ageDays": 8,
-            "starsPerDay": 398,
-            "summaryKo": "Mac 화면을 읽고 음성이나 글로 받은 요청에 따라 다음 행동을 제안하는 AI 에이전트입니다. Gemma 모델로 화면 분석과 행동 계획을 기기 안에서 처리하며, 허용한 앱에서는 실제 클릭과 입력도 수행합니다.",
-            "useKo": "Apple Silicon 기반 Mac에서 화면을 클라우드로 보내지 않고 AI의 조작 과정을 살펴보고 싶은 사람에게 적합하며, 초기 시험판이라 중요한 작업에는 행동 제안만 보는 모드가 권장됩니다.",
+            "ageDays": 9,
+            "starsPerDay": 365,
+            "summaryKo": "Gemma 모델로 Mac 화면을 읽고 다음 조작을 제안하는 AI 에이전트입니다. 화면 분석과 행동 계획을 클라우드에 데이터를 보내지 않고 기기에서 처리하며, 허용한 앱에서는 실제 클릭과 입력도 수행합니다.",
+            "useKo": "Apple Silicon 기반 Mac에서 기기 내 AI의 화면 이해와 조작 방식을 실험하려는 사람에게 적합하며, 초기 시험 버전이라 중요한 작업은 제안만 표시하는 모드로 확인하는 편이 좋습니다.",
             "tag": "에이전트",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "mic",
-                  "label": "화면 선택·요청 전달"
+                  "label": "음성·문자로 요청"
                 },
                 {
-                  "icon": "chip",
+                  "icon": "screen",
                   "label": "기기에서 화면 분석"
                 },
                 {
                   "icon": "eye",
-                  "label": "다음 행동 확인"
+                  "label": "다음 동작 확인"
                 },
                 {
                   "icon": "click",
@@ -313,7 +313,7 @@
             "name": "walidboulanouar/freefall",
             "url": "https://github.com/walidboulanouar/freefall",
             "description": "The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + screen agent for macOS that works with any model.",
-            "stars": 45312,
+            "stars": 46206,
             "language": "Python",
             "topics": [
               "ai-agent",
@@ -336,25 +336,25 @@
               "windows"
             ],
             "createdAt": "2026-12-15T00:03:35Z",
-            "ageDays": 13,
-            "starsPerDay": 3523,
-            "summaryKo": "화면과 음성 요청을 실시간으로 받아 컴퓨터를 조작하는 AI 에이전트입니다. 큰 모델은 행동 계획을 세우고 빠른 모델은 즉각적인 판단을 맡으며, 외부 AI 서비스나 기기에서 실행하는 모델을 연결할 수 있습니다.",
-            "useKo": "음성으로 컴퓨터를 조작하거나 두 AI 모델이 계획과 판단을 나눠 맡는 방식을 살펴보고 싶은 사람이 써 볼 만합니다.",
+            "ageDays": 14,
+            "starsPerDay": 3332,
+            "summaryKo": "음성과 화면을 실시간으로 받아 컴퓨터를 조작하는 AI 에이전트로, 외부 AI 서비스와 기기에서 실행하는 모델을 모두 지원합니다. 빠른 판단은 별도 모델이 맡고 큰 모델은 계획에 집중하는 구조입니다.",
+            "useKo": "음성 명령으로 컴퓨터를 조작하거나 여러 AI 모델이 판단과 계획을 나눠 맡는 방식을 살펴보려는 사람이 써 볼 만합니다.",
             "tag": "에이전트",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "mic",
-                  "label": "화면·음성 실시간 입력"
+                  "label": "음성으로 작업 요청"
+                },
+                {
+                  "icon": "screen",
+                  "label": "실시간 화면 파악"
                 },
                 {
                   "icon": "model",
-                  "label": "큰 모델이 계획 수립"
-                },
-                {
-                  "icon": "bolt",
-                  "label": "빠른 모델이 즉시 판단"
+                  "label": "행동 계획과 판단"
                 },
                 {
                   "icon": "click",
@@ -365,11 +365,57 @@
             "by": "gpt-6.3-astra"
           },
           {
+            "id": "wrong-nebula/sculta",
+            "name": "wrong-nebula/sculta",
+            "url": "https://github.com/wrong-nebula/sculta",
+            "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+            "stars": 41143,
+            "language": "Rust",
+            "topics": [
+              "3d",
+              "3mf",
+              "ai-agents",
+              "cad",
+              "gltf",
+              "mcp",
+              "rust",
+              "step"
+            ],
+            "createdAt": "2026-12-02T18:09:07Z",
+            "ageDays": 26,
+            "starsPerDay": 1576,
+            "summaryKo": "AI 에이전트가 짧은 스크립트(작업 명령을 적은 코드)로 3D 부품을 만들 수 있는 모델링 도구입니다. 만들어진 형상의 틈이나 손상된 모서리를 검사하고 미리보기 이미지와 CAD(컴퓨터를 이용한 설계) 파일을 출력합니다.",
+            "useKo": "AI가 작성한 코드로 3D 부품을 만들고 설계 결과에 문제가 없는지 확인하는 과정을 실험하려는 사람에게 적합합니다.",
+            "tag": "개발 도구",
+            "picture": {
+              "type": "flow",
+              "steps": [
+                {
+                  "icon": "code",
+                  "label": "부품 설계 코드 입력"
+                },
+                {
+                  "icon": "cube",
+                  "label": "3D 형상 생성"
+                },
+                {
+                  "icon": "search",
+                  "label": "틈·모서리 오류 검사"
+                },
+                {
+                  "icon": "image",
+                  "label": "미리보기·설계 파일"
+                }
+              ]
+            },
+            "by": "gpt-6.3-astra"
+          },
+          {
             "id": "context-dot-dev/blood-browser",
             "name": "context-dot-dev/blood-browser",
             "url": "https://github.com/context-dot-dev/blood-browser",
             "description": "A headless browser written from scratch in Blood: HTML, Markdown, screenshots, Playwright, Puppeteer, Selenium and MCP in one file",
-            "stars": 3146,
+            "stars": 4176,
             "language": "JavaScript",
             "topics": [
               "automation",
@@ -384,75 +430,25 @@
               "web-scraping"
             ],
             "createdAt": "2026-12-25T22:36:33Z",
-            "ageDays": 2,
-            "starsPerDay": 1635,
-            "summaryKo": "화면 창 없이 실행되는 브라우저로, 웹페이지에서 HTML(웹 문서 코드), 마크다운(간단한 서식의 텍스트), 화면 이미지를 추출할 수 있습니다. MCP(AI와 외부 도구를 연결하는 규격)를 지원하며 별도로 Chrome을 설치할 필요가 없습니다.",
-            "useKo": "AI에 웹페이지 정보를 가져오는 도구를 연결하거나 웹 자료 수집 과정을 자동화해 보고 싶은 개발자가 써 볼 만합니다.",
+            "ageDays": 3,
+            "starsPerDay": 1426,
+            "summaryKo": "화면 창 없이 웹페이지를 불러와 HTML(웹페이지 구조를 담은 문서), 마크다운(간단한 문서 작성 형식), 화면 캡처 등을 얻는 브라우저입니다. MCP(AI가 외부 도구와 연결되는 표준 규약)를 지원해 AI 도구와 연결할 수 있습니다.",
+            "useKo": "AI에 웹페이지 내용을 전달하거나 브라우저 작업을 자동화하는 방법을 실험하려는 사람이 써 볼 만합니다.",
             "tag": "개발 도구",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "link",
-                  "label": "웹페이지 주소 입력"
+                  "label": "웹 주소 입력"
                 },
                 {
                   "icon": "globe",
-                  "label": "페이지 불러오기"
+                  "label": "창 없이 페이지 실행"
                 },
                 {
-                  "icon": "code",
-                  "label": "페이지 스크립트 실행"
-                },
-                {
-                  "icon": "download",
-                  "label": "웹 문서·화면 추출"
-                }
-              ]
-            },
-            "by": "gpt-6.3-astra"
-          },
-          {
-            "id": "wrong-nebula/sculta",
-            "name": "wrong-nebula/sculta",
-            "url": "https://github.com/wrong-nebula/sculta",
-            "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
-            "stars": 40283,
-            "language": "Rust",
-            "topics": [
-              "3d",
-              "3mf",
-              "ai-agents",
-              "cad",
-              "gltf",
-              "mcp",
-              "rust",
-              "step"
-            ],
-            "createdAt": "2026-12-02T18:09:07Z",
-            "ageDays": 25,
-            "starsPerDay": 1604,
-            "summaryKo": "AI 에이전트가 화면 편집기 없이 명령으로 3D 모델을 만들고 수정할 수 있는 도구입니다. MCP(AI와 외부 도구를 연결하는 규격) 서버를 제공하며, 입체 도형을 합치거나 빼고 결과를 미리보기 이미지로 만들 수 있습니다.",
-            "useKo": "AI 에이전트에 3D 설계 도구를 연결해 도형 생성부터 결과 확인까지 자동화해 보고 싶은 사람이 써 볼 만합니다.",
-            "tag": "MCP",
-            "picture": {
-              "type": "flow",
-              "steps": [
-                {
-                  "icon": "agent",
-                  "label": "AI가 모델링 명령 전달"
-                },
-                {
-                  "icon": "cube",
-                  "label": "입체 도형 생성"
-                },
-                {
-                  "icon": "layers",
-                  "label": "도형 합치기·빼기"
-                },
-                {
-                  "icon": "image",
-                  "label": "3D 모델·미리보기 출력"
+                  "icon": "text",
+                  "label": "문서·화면 캡처 추출"
                 }
               ]
             },
@@ -462,49 +458,49 @@
       }
     ],
     "lineupStars": {
-      "n8n-io/n8n": 215743,
-      "tensorflow/tensorflow": 200378,
-      "ollama/ollama": 191615,
-      "huggingface/transformers": 170418,
-      "AUTOMATIC1111/stable-diffusion-webui": 165534,
-      "langchain-ai/langchain": 151258,
-      "openai/whisper": 116209,
-      "pytorch/pytorch": 106470,
-      "opencv/opencv": 92208,
-      "scikit-learn/scikit-learn": 68762,
-      "anthropics/skills": 212794,
-      "langgenius/dify": 163827,
-      "open-webui/open-webui": 162249,
-      "anthropics/claude-code": 160680,
-      "ggml-org/llama.cpp": 140974,
-      "openai/codex": 140289,
-      "browser-use/browser-use": 124504,
-      "google-gemini/gemini-cli": 110311,
-      "modelcontextprotocol/servers": 93243,
-      "upstash/context7": 67022
+      "n8n-io/n8n": 215845,
+      "tensorflow/tensorflow": 200415,
+      "ollama/ollama": 191738,
+      "huggingface/transformers": 170466,
+      "AUTOMATIC1111/stable-diffusion-webui": 165539,
+      "langchain-ai/langchain": 151297,
+      "openai/whisper": 116677,
+      "pytorch/pytorch": 106527,
+      "opencv/opencv": 92236,
+      "scikit-learn/scikit-learn": 68784,
+      "anthropics/skills": 213123,
+      "langgenius/dify": 163876,
+      "open-webui/open-webui": 162358,
+      "anthropics/claude-code": 160811,
+      "ggml-org/llama.cpp": 141083,
+      "openai/codex": 140429,
+      "browser-use/browser-use": 124586,
+      "google-gemini/gemini-cli": 110360,
+      "modelcontextprotocol/servers": 93271,
+      "upstash/context7": 67076
     }
   },
   "concept": {
-    "date": "2026-12-28",
-    "term": "AI 가드레일(Guardrails)",
-    "oneLine": "AI가 위험하거나 부적절한 답변을 하거나 행동을 취하지 않도록 마련하는 안전장치입니다.",
+    "date": "2026-12-29",
+    "term": "프롬프트(Prompt)",
+    "oneLine": "프롬프트는 AI가 원하는 작업을 수행하도록 건네는 질문이나 지시, 배경 정보 등의 입력입니다.",
     "body": [
-      "AI 가드레일은 AI가 할 수 있는 일과 해서는 안 되는 일의 경계를 정하고, 그 경계를 지키도록 돕는 기술과 규칙을 말합니다. AI의 능력을 안전하게 활용하기 위해 마련하는 장치입니다.",
-      "가드레일은 여러 단계에서 작동할 수 있습니다. 사용자의 요청에 위험한 내용이 있는지 확인하거나, AI가 생성한 답변을 사용자에게 보여 주기 전에 검사하는 방식이 있습니다. 위험하다고 판단하면 답변을 거절하거나 안전한 정보만 제공하도록 할 수 있습니다. 다만 모든 위험을 완벽하게 막을 수 있는 것은 아닙니다.",
-      "오늘 소식에 따르면 구글은 제미나이가 암호 기술을 약화하거나 암호를 깨는 데 도움을 주지 않도록 전용 안전장치를 도입하고 있습니다. 특정 분야에서 AI의 능력이 위험하게 사용되는 것을 막기 위해 가드레일을 적용하는 사례입니다."
+      "AI에게 글을 요약해 달라고 하거나 코드를 작성해 달라고 할 때 입력하는 내용이 프롬프트입니다. 단순한 질문뿐 아니라 작업의 목적, 참고 자료, 지켜야 할 조건, 원하는 결과의 형식도 프롬프트에 포함할 수 있습니다.",
+      "AI는 프롬프트에 담긴 정보를 바탕으로 응답을 생성합니다. 예를 들어 ‘이 글을 요약해 줘’보다 ‘이 글을 초등학생도 이해할 수 있도록 세 문장으로 요약해 줘’라고 하면 대상과 분량이 명확해집니다. 이렇게 필요한 조건을 구체적으로 알려 주면 원하는 결과를 얻는 데 도움이 됩니다.",
+      "오늘 소식에는 모호한 프롬프트가 AI 코딩 에이전트(코딩 작업을 수행하는 AI)의 성능을 떨어뜨린다는 벤치마크(성능을 비교·평가하는 시험) 결과가 소개됐습니다. AI의 작업 결과를 이해하려면 AI 자체의 능력뿐 아니라 어떤 지시를 받았는지도 살펴봐야 한다는 점과 연결됩니다."
     ],
-    "analogy": "도로 옆의 가드레일은 자동차가 길을 벗어나 위험한 곳으로 떨어지는 것을 막아 줍니다. AI 가드레일도 AI가 정해진 안전 범위를 벗어나지 않도록 돕습니다.",
-    "chapter": "ch10",
+    "analogy": "프롬프트는 식당에서 하는 주문과 비슷합니다. ‘맛있는 음식 주세요’보다 ‘맵지 않은 국물 요리로 주세요’라고 하면 원하는 음식을 받을 가능성이 커집니다.",
+    "chapter": "ch9",
     "quiz": {
-      "q": "AI 가드레일의 역할에 가장 가까운 것은 무엇일까요?",
+      "q": "AI에게 글 요약을 요청할 때 프롬프트를 구체적으로 작성하는 이유로 가장 적절한 것은 무엇일까요?",
       "choices": [
-        "AI가 답변을 생성하는 속도를 높인다.",
-        "AI가 한 번에 읽을 수 있는 글의 양을 늘린다.",
-        "AI가 위험한 요청에 응하거나 부적절한 답변을 하는 것을 제한한다.",
-        "AI가 학습하는 데 필요한 전력 소비를 줄인다."
+        "AI의 학습 데이터를 영구적으로 바꾸기 위해서",
+        "AI가 작업의 목적과 조건을 더 명확하게 파악하도록 돕기 위해서",
+        "AI가 항상 사실만 말하도록 보장하기 위해서",
+        "AI의 처리 속도를 무조건 높이기 위해서"
       ],
-      "answer": 2,
-      "why": "가드레일의 주된 목적은 AI의 안전한 사용입니다. 요청이나 답변의 위험성을 확인하고 필요한 경우 응답을 제한하는 것이 대표적인 역할입니다."
+      "answer": 1,
+      "why": "프롬프트에 목적과 조건을 명확히 담으면 AI가 그에 맞는 응답을 생성하는 데 도움이 됩니다. 다만 구체적인 프롬프트가 결과의 정확성까지 보장하지는 않습니다."
     },
     "by": "gpt-6.3-astra"
   },
@@ -560,6 +556,35 @@
     ]
   },
   "shown": [
+    {
+      "date": "2026-12-28",
+      "urls": [
+        "https://zdnet.co.kr/view/?no=20261227184147",
+        "https://biz.chosun.com/it-science/ict/2026/12/27/4WQZKJGDMFHV3GPXZCWXPJCXBU/",
+        "https://zdnet.co.kr/view/?no=20261227123721",
+        "https://www.etnews.com/20261228000009",
+        "https://www.etnews.com/20261228000004",
+        "https://the-decoder.com/openai-says-its-ai-has-now-solved-the-stronger-version-of-a-millennium-prize-problem/",
+        "https://the-decoder.com/google-deepmind-rolls-out-new-safeguards-to-stop-gemini-from-helping-break-encryption/",
+        "https://www.aitimes.com/news/articleView.html?idxno=218905",
+        "https://the-decoder.com/poisonless-poisoning-lets-researchers-plant-backdoors-in-ai-models-with-tiny-tweaks-to-training-prompts/",
+        "https://the-decoder.com/tencents-hy-world-3-turns-text-or-images-into-editable-3d-worlds/",
+        "https://www.aitimes.com/news/articleView.html?idxno=218903"
+      ],
+      "titles": [
+        "이용자 의견으로 달라진 ‘모두의 AI’…전화 대행·길찾기 불편 개선",
+        "한컴유디엠, 광고 제작에 자체 개발 AI 도입…제작 시간 최대 85% 단축",
+        "AI로 만든 노래, 국내 지상파 음악방송 첫 1위…창작자의 역할은",
+        "남양주시, 초등학교 앞 사거리 2곳에 AI ‘우회전알리미’ 첫 도입",
+        "경기도, 내년 AI 부동산 권리분석 대상 월세·매매까지 확대",
+        "오픈AI, AI가 밀레니엄 난제의 더 강한 형태까지 6일 만에 증명했다고 발표",
+        "구글 딥마인드, 제미나이에 암호 해독 지원 막는 안전장치 도입",
+        "클로드 등 AI 7종, 실행 환경 스스로 고쳐 성능 향상",
+        "학습 데이터의 답변은 그대로 두고 질문만 바꿔도 AI에 숨은 동작 심을 수 있어",
+        "텐센트, 글이나 이미지로 편집 가능한 3D 공간 만드는 ‘하이 월드 3’ 공개",
+        "EU 지원 독자 AI 모델 ‘유로파’, 수개월 내 초기 버전 공개 예정"
+      ]
+    },
     {
       "date": "2026-12-27",
       "urls": [
@@ -621,26 +646,7 @@
         "https://www.aitimes.kr/news/articleView.html?idxno=43422",
         "https://techcrunch.com/2026/12/24/popular-to-do-app-things-now-works-with-chatgpt-and-claude/"
       ],
-      "titles": [
-        "한국 공무원이 만든 법령 검색·공문서 처리 도구, 챗GPT 공식 플러그인 등재",
-        "네이버 쇼핑 방송, AI 쇼호스트 영상 최대 1시간 반복 송출 허용",
-        "경찰, 올해 관세사 시험 수석 합격자 'AI 부정행위' 의혹 수사",
-        "위밋모빌리티, 백신·의약품 개별 포장까지 온도 추적…AI 물류 사업 확장",
-        "경기도, 주거·돌봄·안전 분야에 AI 행정서비스 도입",
-        "삼성 개발자 출신 이호정 작가, AI 활용 콘텐츠로 경력 복귀…검증 중심 교육 나서",
-        "카네기멜런대, 오픈AI보다 빠른 컴퓨터 조작 AI 도구 ‘FlashCUA’ 공개",
-        "회의 영상 보고 파일 수정하는 AI, 최고 성능 모델도 거의 매번 실패",
-        "MS, 실제 해커와 AI 에이전트의 대화 공개…5일간 AI 비용은 30달러",
-        "중국 연구자, 가상 데이터만으로 학습한 소형 AI로 실제 로봇 제어",
-        "엔비디아, 코드로 편집 가능한 3D 장면 만드는 AI ‘nano-code2video’ 공개",
-        "오픈AI, 챗GPT 웹 검색 개인화 방식 설명…메모리 꺼도 결과 달라져",
-        "오픈AI, 예기치 않은 행동으로 중단했던 실험 모델 ‘EIM-1’ 시험 재개",
-        "메타 직원들, AI 답변이 언론사 방문자 줄일 위험 인지…소송 문건 공개",
-        "클로드 코드, 실행 시간 95%는 대기…메모리 최대 84% 절감 가능",
-        "오픈AI, 첫 AI 기기 출시 앞두고 오프라인 판매 준비",
-        "일본은행 총재 “AI, 금리 인상 시기와 속도 결정하는 주요 변수”",
-        "할 일 관리 앱 ‘Things’, 챗GPT·클로드 연동 지원"
-      ]
+      "titles": []
     },
     {
       "date": "2026-12-25",
