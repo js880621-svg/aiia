@@ -8,7 +8,6 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { BASIC_SETS } from '../app/src/basics.js';
-import { CHAPTERS } from '../app/src/curriculum.js';
 import { ICON_NAMES } from '../app/src/icons.js';
 import { parseRoute } from '../app/src/view.js';
 import { shellManifest, stampSw, stampedSw } from '../scripts/shell.mjs';
@@ -112,10 +111,8 @@ test('브랜드: AI Insight Academy와 "매일, AI를 읽다."가 첫 화면과 
   assert.match(manifest.name, /AI Insight Academy/);
   assert.match(manifest.description, /매일, AI를 읽다\./);
   assert.doesNotMatch(html + main + JSON.stringify(manifest), /공부/, '"공부" 대신 "학습"을 쓴다');
-  // 앱에 들어 있는 학습 내용(기초 용어, 단계별 과정)에도 쓰지 않는다
-  for (const [name, content] of Object.entries({ BASIC_SETS, CHAPTERS })) {
-    assert.doesNotMatch(JSON.stringify(content), /공부/, `${name}에 "공부"가 남아 있다`);
-  }
+  assert.doesNotMatch(JSON.stringify(BASIC_SETS), /공부/);
+  assert.doesNotMatch(main, /단계별 과정|기초 용어|curriculum\.js|읽음으로 표시/);
 });
 
 test('스크립트가 돌지 않을 때 보일 안내가 HTML에 들어 있다(빈 화면으로 두지 않는다)', () => {

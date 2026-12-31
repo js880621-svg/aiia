@@ -2,6 +2,23 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isIssueDate } from '../app/src/weekly.js';
+import { studyMonth, studyMonths } from '../app/src/study.js';
+
+// 매일 해당 월만 갱신한다. 발행이 건너뛰었거나 월말 파일이 빠졌다면 마지막 보관 월부터 이어 쓴다.
+export async function archiveStudy(dataDir, through, concepts, writeJson) {
+  const dir = path.join(dataDir, 'study');
+  await mkdir(dir, { recursive: true });
+  const files = new Set(await readdir(dir));
+  for (const month of studyMonths(through)) {
+    const name = `${month}.json`;
+    const file = path.join(dir, name);
+    const saved = files.has(name) ? JSON.parse(await readFile(file, 'utf8')) : null;
+    if (saved && (saved.month !== month || !saved.days)) throw new Error(`${month} 학습 파일을 확인하세요.`);
+    const next = studyMonth(month, through, saved, concepts);
+    if (JSON.stringify(saved) !== JSON.stringify(next)) await writeJson(file, next);
+    if (saved) break;
+  }
+}
 
 export async function openArchive(dataDir, previous) {
   const dir = path.join(dataDir, 'trends');

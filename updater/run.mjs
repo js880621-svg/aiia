@@ -11,7 +11,7 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openArchive } from './archive.mjs';
+import { archiveStudy, openArchive } from './archive.mjs';
 import { FEEDS } from './config.mjs';
 import { cleanSecrets } from './env.mjs';
 import { GLOSSARY } from './glossary.mjs';
@@ -85,6 +85,7 @@ async function main() {
   });
 
   latest.trends = await archive.publish(latest.trends, writeJson);
+  await archiveStudy(dataDir, latest.date, concepts, writeJson);
   await writeJson(path.join(dataDir, 'latest.json'), latest);
   await writeJson(conceptsFile, concepts);
 

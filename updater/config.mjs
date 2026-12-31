@@ -48,7 +48,7 @@ export const FEEDS = [
 ];
 
 // 뉴스는 매일, 트렌드는 주간 발행 때 싣는 건수.
-// (학습 탭의 기초 용어는 하루 3개씩이고, 그 수는 app/src/view.js의 BASICS_PER_DAY에 있다.)
+// 학습 탭의 AI 용어는 app/src/basics.js의 한 주제(5개)씩 보여 준다.
 export const DAILY = {
   news: 6, // 해외 뉴스
   newsKr: 5, // 국내 뉴스

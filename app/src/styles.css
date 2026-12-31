@@ -418,7 +418,7 @@ main {
   color: var(--accent);
 }
 
-/* 탭 안에서 학습 화면과 단계를 고르는 막대 */
+/* 오늘의 학습과 두 가지 월별 목록을 고르는 막대 */
 .segments {
   display: grid;
   grid-auto-flow: column;
@@ -451,22 +451,6 @@ main {
 
 .segments a:last-child {
   border-radius: 0 7px 7px 0;
-}
-
-.segments + .segments {
-  margin-top: 12px;
-  border-color: var(--line);
-}
-
-.segments + .segments a {
-  border-color: var(--line);
-}
-
-.segments + .segments a[aria-current] {
-  color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: inset 0 -3px var(--accent);
-  outline-color: var(--focus);
 }
 
 .segments a[aria-current='page'] {
@@ -634,37 +618,6 @@ main {
   touch-action: manipulation;
 }
 
-.row-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  margin-top: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  font-weight: 700;
-  line-height: 1.4;
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-}
-
-.row-link.is-primary {
-  border-color: var(--rule);
-}
-
-.row-link:active {
-  background: color-mix(in srgb, var(--text) 7%, var(--surface));
-}
-
-.row-link .icon {
-  width: 20px;
-  height: 20px;
-  color: var(--text-3);
-}
-
 .notice {
   margin-top: 32px;
   padding: 20px 16px;
@@ -819,7 +772,7 @@ main {
   line-height: 1.45;
 }
 
-/* ---------------------------------------------------------------- 카드 (트렌드, 기초 용어)
+/* ---------------------------------------------------------------- 카드 (트렌드, AI 용어)
    한 칸 = (순번) + 머리 + 그림 + 본문. 좁은 화면에서는 위에서 아래로 쌓이고,
    넓은 화면(맨 아래 @media)에서는 그림이 글 옆으로 간다. */
 
@@ -1336,7 +1289,7 @@ main {
   margin-top: 16px;
 }
 
-.about .chapter-heading {
+.about .about-heading {
   font-family: var(--serif);
   letter-spacing: 0.01em;
 }
@@ -1397,7 +1350,7 @@ main {
   line-height: 1.5;
 }
 
-/* 기초 용어 다음에 오는 "오늘의 개념" 상자 */
+/* AI 용어 다음에 오는 "오늘의 개념" 상자 */
 .group + .concept {
   margin-top: 32px;
 }
@@ -1549,96 +1502,69 @@ main {
   border-left-color: var(--bad);
 }
 
-.progress {
+.study-month {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-  color: var(--text-3);
-  font-size: 0.8125rem;
+  gap: 10px;
+  margin-top: 18px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--rule);
 }
 
-progress {
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 3px;
-  background: var(--line);
-  appearance: none;
-}
-
-progress::-webkit-progress-bar {
-  background: var(--line);
-}
-
-progress::-webkit-progress-value {
-  background: var(--accent);
-}
-
-progress::-moz-progress-bar {
-  background: var(--accent);
-}
-
-.part-title {
-  margin-top: 22px;
-  color: var(--text-3);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.chapter-row {
+.study-month a,
+.study-month span {
   display: grid;
-  grid-template-columns: 2rem 1fr auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.study-month span {
+  opacity: 0.25;
+}
+
+.study-month a:active {
+  background: var(--line);
+}
+
+.study-month select {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.term-day .past-date {
+  display: flex;
   align-items: center;
-  column-gap: 8px;
-  min-height: 64px;
-  padding: 12px 0;
+  gap: 6px;
+}
+
+.term-day .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.term-day[open] > summary .icon {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.term-day[open] > summary {
   border-bottom: 1px solid var(--line);
-  text-decoration: none;
 }
 
-.chapter-row:active {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
-.chapter-num {
-  color: var(--text-3);
-  font-family: var(--serif);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.chapter-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.chapter-title {
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.chapter-summary {
-  color: var(--text-3);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.chapter-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--text-3);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.chapter-state.is-done {
-  color: var(--ok);
-  font-weight: 700;
+@media (max-width: 380px) {
+  .segments a {
+    padding-inline: 2px;
+    font-size: 0.8125rem;
+  }
 }
 
 .past {
@@ -1685,30 +1611,9 @@ progress::-moz-progress-bar {
   padding-bottom: 18px;
 }
 
-/* ---------------------------------------------------------------- 장 읽기 */
+/* ---------------------------------------------------------------- 소개 */
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  margin-top: 4px;
-  padding-right: 12px;
-  color: var(--text-2);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.back-link .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.chapter .kicker {
-  margin-top: 8px;
-}
-
-.chapter-heading {
+.about-heading {
   margin-top: 4px;
   font-size: 1.625rem;
   font-weight: 800;
@@ -1716,22 +1621,15 @@ progress::-moz-progress-bar {
   letter-spacing: -0.01em;
 }
 
-.chapter-section {
+.about-section {
   margin-top: 30px;
 }
 
-.chapter-section h3,
+.about-section h3,
 .points h3 {
   font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.4;
-}
-
-.chapter .body {
-  margin-top: 12px;
-  color: var(--text);
-  font-size: 1.0625rem;
-  line-height: 1.75;
 }
 
 .points {
@@ -1740,49 +1638,6 @@ progress::-moz-progress-bar {
   border: 1px solid var(--line);
   border-top: 3px solid var(--rule);
   background: var(--surface);
-}
-
-.points ul {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-  list-style: none;
-}
-
-.points li {
-  position: relative;
-  padding-left: 16px;
-  line-height: 1.6;
-}
-
-.points li::before {
-  content: '';
-  position: absolute;
-  top: 0.62em;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
-}
-
-/* 제목 바로 아래의 첫 문제만. 문제와 문제 사이는 위의 .quiz + .quiz(28px)가 맡는다. */
-.chapter-section > h3 + .quiz {
-  margin-top: 14px;
-}
-
-.chapter-actions {
-  display: grid;
-  margin-top: 32px;
-}
-
-.done-button {
-  width: 100%;
-}
-
-.done-button[aria-pressed='true'] {
-  border-color: var(--ok);
-  background: var(--ok-soft);
-  color: var(--ok);
 }
 
 /* ---------------------------------------------------------------- 판 정보 */
@@ -1845,12 +1700,10 @@ progress::-moz-progress-bar {
     text-underline-offset: 3px;
   }
 
-  .choice:hover:not(:disabled),
-  .row-link:hover {
+  .choice:hover:not(:disabled) {
     border-color: var(--text-3);
   }
 
-  .chapter-row:hover .chapter-title,
   .result:hover .result-title {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1921,7 +1774,6 @@ progress::-moz-progress-bar {
     margin-left: 24px;
   }
 
-  .chapter,
   .about {
     max-width: 680px;
     margin-inline: auto;
@@ -1930,9 +1782,7 @@ progress::-moz-progress-bar {
   .concept,
   .theme,
   .theme-note,
-  .segments,
-  .progress,
-  .row-link.is-primary {
+  .segments {
     max-width: 680px;
   }
 }

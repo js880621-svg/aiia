@@ -1,21 +1,19 @@
 // 화면을 그리는 부분. 계산은 view.js, 그림 규칙은 picture.js, 기기에 남기는 기록은 store.js,
-// 고정 학습 내용은 curriculum.js·basics.js에 있다.
+// AI 용어와 월별 학습 기록은 basics.js·study.js에 있다.
 //
 // 수집한 글(제목, 발췌, AI 요약)은 모두 "글자"로만 넣는다(textContent / append).
 // HTML로 해석해 넣지 않으므로 글 속에 태그가 섞여 있어도 실행되지 않는다.
 import { BASIC_SETS } from './basics.js';
-import { CHAPTERS, LEVELS } from './curriculum.js';
+import { dailySet, studyMonth, studyMonths, termsById, yesterday } from './study.js';
 import { ICONS, ICON_NAMES } from './icons.js';
 import { FIRST_WEEK, fridayOf, isIssueDate, trendPeriod, weekNumber } from './weekly.js';
 import { checkPicture, describePicture } from './picture.js';
 import { createRetry } from './retry.js';
-import { loadDone, markReloaded, pickStorage, reloadedRecently, saveResume, takeResume, toggleDone } from './store.js';
+import { markReloaded, pickStorage, reloadedRecently, saveResume, takeResume } from './store.js';
 import {
-  BASICS_PER_DAY,
   allConcepts,
   buildSearchIndex,
   checkEdition,
-  dailyBasics,
   editionLabel,
   freshness,
   guessLang,
@@ -23,13 +21,11 @@ import {
   newsCard,
   outsideLinks,
   parseRoute,
-  pickBasics,
   repoCard,
   screenFor,
   search,
   searchHash,
   showsEdition,
-  studyProgress,
 } from './view.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -37,7 +33,6 @@ const RELOAD_AFTER = 15 * 60 * 1000; // 앱으로 돌아왔을 때 이만큼 지
 const RELOAD_GAP = 60 * 1000; // 화면을 스스로 새로 읽은 뒤 이만큼 지나기 전에는 다시 스스로 새로 읽지 않는다
 const SAVED_MARK = 'X-AIIA-Saved'; // 서비스 워커(sw.js)가 저장해 둔 판으로 답할 때 붙이는 표시
 const TAB_TITLES = { kr: '국내 뉴스', world: '해외 뉴스', trends: '트렌드', study: '학습', search: '검색', about: '소개' };
-const BASIC_DAYS = dailyBasics(BASIC_SETS); // 기초 용어를 하루치로 나눈 것. 날마다 하나씩 차례로 나온다
 
 const main = document.getElementById('main');
 const editionEl = document.getElementById('edition');
@@ -46,8 +41,6 @@ const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const tabLinks = [...document.querySelectorAll('.tabbar a')];
 
-// 브라우저 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 이번 방문 동안만 기억한다.
-const storage = pickStorage(() => window.localStorage);
 // 탭이 열려 있는 동안만 남는 저장소. 화면을 새로 읽기 전에 보던 자리를 여기에 적어 둔다.
 const session = pickStorage(() => window.sessionStorage);
 
@@ -58,7 +51,6 @@ const state = {
   error: null,
   loadedAt: 0,
   unconfirmed: false, // 지난번에 새 판을 네트워크에서 받지 못했다(저장해 둔 판을 보여 주는 중이거나 오류 화면)
-  done: loadDone(storage),
   index: [],
 };
 
@@ -66,7 +58,6 @@ const state = {
 function rebuildIndex() {
   state.index = buildSearchIndex({
     sets: BASIC_SETS,
-    chapters: CHAPTERS,
     concepts: allConcepts(state.latest, state.concepts),
     latest: state.latest,
   });
@@ -119,8 +110,6 @@ function externalLink(url, props, ...children) {
 
 const labeled = (label, text) => [h('span', { class: 'label', text: label }), text];
 const classes = (...names) => names.filter(Boolean).join(' ');
-const courseLink = (level) => `#/study/course/${level.id}`;
-const chapterLevel = (chapter) => LEVELS.find((level) => level.chapters.includes(chapter));
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const todayInKorea = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -226,24 +215,39 @@ const retry = createRetry({
   run: () => refreshQuietly(),
 });
 
+// 검색이나 누락된 월 기록 복구에만 최근 개념 목록이 필요하다. 평소에는 한 달치만 받는다.
+let recentRequest;
+function recentConcepts() {
+  if (recentRequest) return recentRequest;
+  const request = fetchJson('./data/concepts.json').then(({ data }) => {
+    const concepts = allConcepts(null, data);
+    if (request === recentRequest) {
+      state.concepts = concepts;
+      rebuildIndex();
+      if (parseRoute(window.location.hash).tab === 'search') render();
+    }
+    return concepts;
+  }).catch(() => {
+    if (recentRequest === request) recentRequest = null;
+    return state.concepts;
+  });
+  recentRequest = request;
+  return request;
+}
+
 async function fetchEdition() {
   let confirmed = false; // 이번에 네트워크에서 판을 받았는가
   try {
     const { data: latest, saved } = await fetchJson('./data/latest.json');
     const problem = checkEdition(latest);
     if (problem) throw new Error(problem);
+    if (state.latest && state.latest.generatedAt !== latest.generatedAt) recentRequest = null;
     state.latest = latest;
     state.error = null;
     confirmed = !saved;
   } catch (error) {
     // 이미 보여 주던 판이 있으면 그대로 두고, 없을 때만 오류 화면을 보인다.
     if (!state.latest) state.error = error;
-  }
-  try {
-    const { data: concepts } = await fetchJson('./data/concepts.json');
-    state.concepts = Array.isArray(concepts) ? concepts.filter((concept) => concept !== null && typeof concept === 'object') : [];
-  } catch {
-    // 지난 개념 목록은 없어도 나머지 화면을 쓸 수 있으므로 비워 두고 넘어간다.
   }
   try {
     rebuildIndex();
@@ -627,7 +631,7 @@ function quizBlock(quiz) {
   );
 }
 
-// ---------------------------------------------------------------- 학습: 기초 용어, 오늘의 개념
+// ---------------------------------------------------------------- 학습: AI 용어, 오늘의 개념
 
 function termCard(term) {
   const sub = [term.full, term.reading].filter(Boolean).join(' · ');
@@ -679,190 +683,146 @@ function conceptItem(concept) {
   );
 }
 
-function pastConcepts() {
-  const today = state.latest?.date;
-  const past = state.concepts.filter((concept) => concept.date !== today).slice(0, 60);
-  if (past.length === 0) return null;
-  return h(
-    'section',
-    { class: 'group' },
-    h('h3', { class: 'group-title', text: '지난 개념' }),
-    h('ul', { class: 'plain-list' }, past.map((concept) => h('li', {}, conceptItem(concept)))),
-  );
-}
-
 // 오늘의 개념은 받아 온 판에 들어 있다. 판을 받는 중이거나 받지 못했을 때 그 자리에 놓는 안내.
 function conceptPending() {
   if (state.loading) return h('p', { class: 'empty', role: 'status', text: '오늘의 개념을 불러오는 중입니다.' });
   return h(
     'div',
     { class: 'empty' },
-    h('p', { text: '오늘의 개념을 불러오지 못했습니다. 위의 기초 용어는 인터넷 없이도 볼 수 있습니다.' }),
+    h('p', { text: '오늘의 개념을 불러오지 못했습니다. 위의 AI 용어는 인터넷 없이도 볼 수 있습니다.' }),
     h('button', { type: 'button', class: 'text-button', onclick: reload }, '다시 시도'),
   );
 }
 
-function chapterList(level) {
-  const { chapters } = level;
-  const chapterNumber = (chapter) => chapters.indexOf(chapter) + 1;
-  const progress = studyProgress(chapters, state.done);
-  const nextLevel = LEVELS[LEVELS.indexOf(level) + 1];
-  const doneSet = new Set(state.done);
-  const groups = [];
-  for (const chapter of chapters) {
-    const last = groups.at(-1);
-    if (last && last.part === chapter.part) last.chapters.push(chapter);
-    else groups.push({ part: chapter.part, chapters: [chapter] });
+// 한 번에 한 달만 연다. 같은 달의 두 목록은 파일과 진행 중인 요청을 공유한다.
+let lastMonth;
+async function readStudy(month, through) {
+  if (lastMonth?.month !== month || lastMonth.through !== through) {
+    const request = fetchJson(`./data/study/${month}.json`).then(({ data }) => {
+      if (data?.month !== month || !data.days) throw new Error('학습 보관함의 날짜가 맞지 않습니다.');
+      return data;
+    });
+    lastMonth = { month, through, request };
   }
+  const current = lastMonth;
+  try {
+    return await current.request;
+  } catch {
+    if (lastMonth === current) lastMonth = null;
+    return null;
+  }
+}
 
-  return h(
-    'section',
-    { class: 'group' },
-    h('h3', { class: 'group-title', text: `${level.name} 과정` }),
+function termList(terms) {
+  return h('ol', { class: 'plain-list' }, terms.map((term) => h('li', {}, termCard(term))));
+}
+
+// 목록에는 날짜와 용어 이름만 올리고, 펼친 날의 설명과 그림만 그린다.
+function termDay(date, ids) {
+  const terms = termsById(ids);
+  const body = h('div', { class: 'term-review' });
+  const day = h(
+    'details',
+    { class: 'past term-day' },
     h(
-      'div',
-      { class: 'progress' },
-      h('progress', { max: progress.total, value: progress.done, 'aria-label': `${level.name} 과정 진도` }),
-      h('span', { text: `${progress.total}장 중 ${progress.done}장 읽음` }),
+      'summary',
+      {},
+      h('span', { class: 'past-term', text: editionLabel(date) }),
+      h('span', { class: 'past-date' }, `${terms.length}개`, icon('right')),
+      h('span', { class: 'past-line', text: terms.map((term) => term.term).join(' · ') }),
     ),
-    progress.next &&
-      h(
-        'a',
-        { class: 'row-link is-primary', href: `#/study/${progress.next.id}` },
-        h(
-          'span',
-          {},
-          labeled(progress.done === 0 ? '시작하기' : '이어서 읽기', `${chapterNumber(progress.next)}. ${progress.next.title}`),
-        ),
-        icon('right'),
-      ),
-    !progress.next && nextLevel &&
-      h('a', { class: 'row-link is-primary', href: courseLink(nextLevel) }, '다음 단계 · ' + nextLevel.name + ' 과정', icon('right')),
-    !progress.next && !nextLevel && h('p', { class: 'lede', text: '고급 과정을 모두 읽었습니다.' }),
-    groups.map((group) => [
-      h('h4', { class: 'part-title', text: group.part }),
-      h(
-        'ol',
-        { class: 'plain-list' },
-        group.chapters.map((chapter) => {
-          const isDone = doneSet.has(chapter.id);
-          return h(
-            'li',
-            {},
-            h(
-              'a',
-              { class: 'chapter-row', href: `#/study/${chapter.id}` },
-              h('span', { class: 'chapter-num', 'aria-hidden': 'true', text: String(chapterNumber(chapter)) }),
-              h(
-                'span',
-                { class: 'chapter-text' },
-                h('span', { class: 'chapter-title', text: chapter.title }),
-                h('span', { class: 'chapter-summary', text: chapter.summary }),
-              ),
-              isDone
-                ? h('span', { class: 'chapter-state is-done' }, icon('check'), '읽음')
-                : h('span', { class: 'chapter-state', text: `${chapter.minutes}분` }),
-            ),
-          );
-        }),
-      ),
-    ]),
+    body,
+  );
+  day.addEventListener('toggle', () => {
+    if (day.open) body.replaceChildren(termList(terms));
+    else body.replaceChildren();
+  });
+  return day;
+}
+
+function studyPicker(sub, months, selected) {
+  const label = (month) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+  const arrow = (offset, name, text) => {
+    const month = months[months.indexOf(selected) + offset];
+    return month
+      ? h('a', { href: `#/study/${sub}/${month}`, 'aria-label': text }, icon(name))
+      : h('span', { 'aria-hidden': true }, icon(name));
+  };
+  return h(
+    'nav', { class: 'study-month', 'aria-label': '학습 월별 보기' },
+    arrow(1, 'left', '이전 달'),
+    h('select', {
+      'aria-label': '학습 월 선택',
+      onchange: (event) => { window.location.hash = `#/study/${sub}/${event.target.value}`; },
+    }, months.map((month) => h('option', { value: month, selected: month === selected, text: label(month) }))),
+    arrow(-1, 'right', '다음 달'),
   );
 }
 
-function studyView(sub, levelId) {
-  const switcher = segments(
-    '학습 종류',
+function studyHistory(sub, requested, tabs) {
+  const through = yesterday(todayInKorea());
+  const months = studyMonths(through);
+  const month = months.includes(requested) ? requested : months[0];
+  const title = sub === 'terms' ? '지난 AI 용어' : '지난 개념';
+  const list = h('div');
+  async function show() {
+    list.replaceChildren(h('p', { class: 'empty', role: 'status', text: '지난 학습을 불러오는 중입니다.' }));
+    const saved = await readStudy(month, through);
+    const days = Object.entries(studyMonth(month, through, saved).days).reverse();
+    if (sub === 'concepts' && days.some(([, day]) => !day.concept)) {
+      const recent = new Map((await recentConcepts()).map((concept) => [concept.date, concept]));
+      for (const [date, day] of days) day.concept ??= recent.get(date);
+    }
+    const items = sub === 'terms'
+      ? days.map(([date, day]) => termDay(date, day.terms))
+      : days.filter(([, day]) => day.concept).map(([, day]) => conceptItem(day.concept));
+    // 응답이 늦어져도 요청을 시작한 목록만 바꾼다.
+    list.replaceChildren(h('ul', { class: 'plain-list' }, items.map((item) => h('li', {}, item))));
+    if (sub === 'concepts' && !saved && items.length < days.length) {
+      list.append(h('div', { class: 'empty', role: 'status' }, '일부 개념을 불러오지 못했습니다. ',
+        h('button', { type: 'button', class: 'text-button', onclick: () => {
+          recentRequest = null;
+          show();
+        } }, '다시 시도')));
+    } else if (!items.length) {
+      list.append(h('p', { class: 'empty', text: '이달에 보관된 학습이 없습니다.' }));
+    }
+  }
+  if (month) show();
+  return h(
+    'section', { class: 'view' },
+    h('h2', { class: 'sr-only', text: title }),
+    tabs,
+    month ? studyPicker(sub, months, month) : h('p', { class: 'empty', text: '어제까지의 학습이 여기에 쌓입니다.' }),
+    list,
+  );
+}
+
+function studyView(sub, month) {
+  const suffix = month ? `/${month}` : '';
+  const tabs = segments(
+    '학습',
     [
       ['#/study', '오늘의 학습'],
-      ['#/study/course', '단계별 과정'],
+      [`#/study/terms${suffix}`, '지난 AI 용어'],
+      [`#/study/concepts${suffix}`, '지난 개념'],
     ],
-    sub === 'course' ? '#/study/course' : '#/study',
+    sub ? `#/study/${sub}${suffix}` : '#/study',
   );
+  if (sub) return studyHistory(sub, month, tabs);
 
-  if (sub === 'course') {
-    // 단계 선택은 자유롭게, 기본 주소로 들어오면 아직 읽지 않은 첫 단계에서 이어 본다.
-    const level = LEVELS.find((item) => item.id === levelId)
-      ?? LEVELS.find((item) => studyProgress(item.chapters, state.done).next)
-      ?? LEVELS.at(-1);
-    const levels = segments('학습 단계', LEVELS.map((item) => [courseLink(item), item.name]), courseLink(level));
-    return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '단계별 과정' }), switcher, levels, chapterList(level));
-  }
-
-  // 저장된 판의 날짜에 관계없이 한국 날짜를 기준으로 매일 바꾼다.
-  const basics = pickBasics(BASIC_DAYS, todayInKorea());
-  // 한 바퀴의 마지막 날에는 남은 것만 나온다. "하루 3개씩"이라고만 적으면 빠진 것처럼 보이므로 그날은 알려 준다.
-  const leftover = basics.terms.length < BASICS_PER_DAY ? ` 오늘은 마지막 날이라 남은 ${basics.terms.length}개만 나옵니다.` : '';
+  const basics = dailySet(todayInKorea());
   return h(
-    'section',
-    { class: 'view' },
-    h('h2', { class: 'sr-only', text: '학습: 오늘의 학습' }),
-    switcher,
-    h('p', { class: 'theme' }, labeled('오늘의 주제', basics.themes.join(' · '))),
-    h('p', {
-      class: 'theme-note',
-      text: `기초 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.${leftover}`,
-    }),
-    h(
-      'section',
-      { class: 'group' },
-      h('h3', { class: 'group-title', text: `AI 기초 용어 ${basics.terms.length}` }),
-      h('ol', { class: 'plain-list' }, basics.terms.map((term) => h('li', {}, termCard(term)))),
+    'section', { class: 'view' },
+    h('h2', { class: 'sr-only', text: '오늘의 학습' }),
+    tabs,
+    h('p', { class: 'theme' }, labeled('오늘의 주제', basics.theme)),
+    h('p', { class: 'theme-note', text: `하루 5개씩, ${BASIC_SETS.length}일마다 첫 주제로 돌아옵니다.` }),
+    h('section', { class: 'group' },
+      h('h3', { class: 'group-title', text: `AI 용어 ${basics.terms.length}` }),
+      termList(basics.terms),
     ),
     state.latest ? todayConcept(state.latest.concept) : conceptPending(),
-    pastConcepts(),
-  );
-}
-
-function chapterView(id) {
-  const index = CHAPTERS.findIndex((chapter) => chapter.id === id);
-  const chapter = CHAPTERS[index];
-  const level = chapterLevel(chapter);
-  const back = h('a', { class: 'back-link', href: level ? courseLink(level) : '#/study/course' }, icon('left'), level ? level.name + ' 과정' : '단계별 과정');
-  if (index === -1) {
-    return h('section', { class: 'view' }, back, h('div', { class: 'notice' }, h('h2', { text: '없는 장입니다' }), h('p', { text: '목록으로 돌아가 다시 골라 주세요.' })));
-  }
-  const number = level.chapters.indexOf(chapter) + 1;
-  const next = CHAPTERS[index + 1];
-  const nextLevel = chapterLevel(next);
-
-  const doneButton = h('button', { type: 'button', class: 'button done-button' });
-  const paintDone = () => {
-    const isDone = state.done.includes(chapter.id);
-    doneButton.setAttribute('aria-pressed', String(isDone));
-    doneButton.replaceChildren(icon('check'), isDone ? '읽음으로 표시했습니다' : '다 읽었어요');
-  };
-  doneButton.addEventListener('click', () => {
-    state.done = toggleDone(storage, chapter.id, state.done);
-    paintDone();
-  });
-  paintDone();
-
-  return h(
-    'article',
-    { class: 'view chapter' },
-    back,
-    h('p', { class: 'kicker', text: `${level.name} ${number}장 · ${chapter.part} · 읽는 데 ${chapter.minutes}분` }),
-    h('h2', { class: 'chapter-heading', text: chapter.title }),
-    h('p', { class: 'concept-line', text: chapter.summary }),
-    chapter.sections.map((section) =>
-      h('section', { class: 'chapter-section' }, h('h3', { text: section.heading }), section.paragraphs.map((paragraph) => h('p', { class: 'body', text: paragraph }))),
-    ),
-    h('section', { class: 'points' }, h('h3', { text: '핵심 정리' }), h('ul', {}, chapter.points.map((point) => h('li', { text: point })))),
-    h(
-      'section',
-      { class: 'chapter-section' },
-      h('h3', { text: '확인 문제' }),
-      chapter.quiz.map((quiz) => quizBlock(quiz)),
-    ),
-    h(
-      'div',
-      { class: 'chapter-actions' },
-      doneButton,
-      next
-        ? h('a', { class: 'row-link', href: `#/study/${next.id}` }, h('span', {}, labeled(nextLevel === level ? '다음 장' : `다음 단계 · ${nextLevel.name}`, next.title)), icon('right'))
-        : h('a', { class: 'row-link', href: courseLink(level) }, h('span', {}, labeled('마지막 장입니다', '목록으로 돌아가기')), icon('right')),
-    ),
   );
 }
 
@@ -872,7 +832,6 @@ function resultLink(entry) {
   // 번역되지 않은 제목·설명에는 그 언어를 적어 둔다(화면 낭독기가 맞는 발음으로 읽게)
   const title = h('span', { class: 'result-title', lang: entry.lang, text: entry.title });
   const sub = entry.sub && h('span', { class: 'result-sub', lang: entry.subLang, text: entry.sub });
-  if (entry.href) return h('a', { class: 'result', href: entry.href }, h('span', { class: 'result-text' }, title, sub), icon('right'));
   return h(
     'a',
     { class: 'result', href: entry.url, target: '_blank', rel: 'noopener noreferrer' },
@@ -890,12 +849,13 @@ function resultList(group) {
 }
 
 function searchView(query) {
+  if (query) recentConcepts();
   if (!query) {
     return h(
       'section',
       { class: 'view' },
       h('h2', { class: 'view-heading', text: '검색' }),
-      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. 기초 용어, 오늘의 개념과 지난 개념, 단계별 과정, 오늘의 뉴스, 주간 트렌드에서 찾습니다.' }),
+      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. AI 용어, 오늘의 개념과 지난 개념, 오늘의 뉴스, 주간 트렌드에서 찾습니다.' }),
       h('p', { class: 'chips' }, ['GUI', 'CLI', 'API', 'MCP', '토큰', '에이전트'].map((word) => h('a', { class: 'chip', href: searchHash(word), text: word }))),
     );
   }
@@ -952,13 +912,13 @@ function aboutView() {
     ['국내 뉴스', '지금 한국에서 AI가 어떻게 쓰이고 어떤 영향을 주는지'],
     ['해외 뉴스', '세계의 새 모델, 제품, 연구, 정책'],
     ['트렌드', '지난 한 주에 공개된 AI 프로젝트와 도구를 금요일마다 소개합니다. 지난 주간 목록은 월별로 모아 봅니다.'],
-    ['학습', `기초 용어 하루 최대 ${BASICS_PER_DAY}개, 오늘의 개념과 퀴즈, 기초부터 고급까지 ${CHAPTERS.length}장의 단계별 과정`],
+    ['학습', '하루에 AI 용어 5개와 오늘의 개념을 익히고 퀴즈를 풉니다. 지난 용어와 개념은 월별로 다시 볼 수 있습니다.'],
   ];
   return h(
     'article',
     { class: 'view about' },
     h('p', { class: 'kicker', text: 'AIIA 소개' }),
-    h('h2', { class: 'chapter-heading', lang: 'en', text: 'AI Insight Academy' }),
+    h('h2', { class: 'about-heading', lang: 'en', text: 'AI Insight Academy' }),
     h('p', { class: 'concept-line', text: '매일, AI를 읽다.' }),
     h('p', {
       class: 'body',
@@ -973,7 +933,7 @@ function aboutView() {
     ),
     h(
       'section',
-      { class: 'chapter-section' },
+      { class: 'about-section' },
       h('h3', { text: '무엇을 볼 수 있나' }),
       h('dl', { class: 'letters' }, tabs.map(([name, meaning]) => [h('dt', { text: name }), h('dd', { text: meaning })])),
       h('p', { class: 'body', text: '뉴스와 오늘의 개념은 매일 아침, 트렌드는 매주 금요일에 갱신합니다.' }),
@@ -991,20 +951,16 @@ let renderedDay = null; // 화면을 마지막으로 그린 날(한국 날짜). 
 // 화면을 새로 읽기 전에 보던 화면과 자리({ key, y }). 같은 화면이 다 그려지면 그 자리로 돌아가고 잊는다.
 let resume = takeResume(session);
 
-const routeKey = (route) => [route.tab, route.sub, route.level, route.chapter, route.query].filter(Boolean).join('/');
-const isStudyHome = (route) => route.tab === 'study' && !route.sub && !route.chapter;
+const routeKey = (route) => [route.tab, route.sub, route.month, route.query].filter(Boolean).join('/');
 
-// 단계별 과정과 각 장은 오프라인에서도 열리고 새 판을 받아도 다시 그리지 않는다.
 function buildView(route) {
   switch (screenFor(route, { loading: state.loading, hasEdition: Boolean(state.latest) })) {
     case 'about':
       return aboutView();
     case 'search':
       return searchView(route.query);
-    case 'chapter':
-      return chapterView(route.chapter);
     case 'study':
-      return studyView(route.sub, route.level);
+      return studyView(route.sub, route.month);
     case 'loading':
       return skeleton();
     case 'error':
@@ -1017,7 +973,7 @@ function buildView(route) {
 }
 
 function titleFor(route) {
-  if (route.chapter) return CHAPTERS.find((chapter) => chapter.id === route.chapter)?.title ?? TAB_TITLES.study;
+  if (route.tab === 'study' && route.sub) return route.sub === 'terms' ? '지난 AI 용어' : '지난 개념';
   if (route.tab === 'search' && route.query) return `${route.query} 검색`;
   return TAB_TITLES[route.tab];
 }
@@ -1050,8 +1006,8 @@ function render() {
   } else if (sameRoute) {
     window.scrollTo(0, scrollY);
   } else {
-    // 목록 화면은 보던 위치로 돌아가고, 장과 검색 결과는 항상 처음부터 본다.
-    const fromTop = Boolean(route.chapter) || route.tab === 'search';
+    // 목록 화면은 보던 위치로 돌아가고, 검색 결과는 항상 처음부터 본다.
+    const fromTop = route.tab === 'search';
     window.scrollTo(0, fromTop ? 0 : (scrollMemory.get(key) ?? 0));
     if (currentKey !== null && document.activeElement !== searchInput) main.focus({ preventScroll: true });
   }
@@ -1060,7 +1016,7 @@ function render() {
 }
 
 /**
- * 판을 새로 받은 뒤 화면을 고친다. 판과 무관한 화면(단계별 과정, 각 장)은 머리글만 고치고 그대로 둔다:
+ * 판을 새로 받은 뒤 화면을 고친다. 지난 학습은 머리글만 고치고 그대로 둔다:
  * 다시 그리면 풀고 있던 퀴즈가 지워진다.
  */
 function renderAfterLoad() {
@@ -1068,7 +1024,7 @@ function renderAfterLoad() {
   else renderHeader();
 }
 
-// "다시 시도" 단추. 받는 동안 다른 화면(예: 읽던 장)으로 옮겨 갔을 수 있으므로, 끝난 뒤에는 판을 보여 주는 화면만 다시 그린다.
+// "다시 시도" 단추. 받는 동안 다른 화면(예: 지난 학습)으로 옮겨 갔을 수 있으므로, 끝난 뒤에는 판을 보여 주는 화면만 다시 그린다.
 async function reload() {
   state.loading = !state.latest;
   render();
@@ -1077,7 +1033,7 @@ async function reload() {
 }
 
 // 받아 온 새 판을 그린다. 다른 판의 "같은 자리"는 뜻이 없으므로 처음부터 보여 준다.
-// 판과 무관한 화면(단계별 과정, 각 장)은 머리글만 고치고 자리도 그대로 둔다.
+// 지난 학습은 머리글만 고치고 자리도 그대로 둔다.
 function drawNewEdition() {
   editionWaiting = false;
   renderAfterLoad();
@@ -1242,12 +1198,11 @@ document.addEventListener('visibilitychange', async () => {
 
   // 한참 지나 돌아왔으면 새 판을 받아 온다. 지난번에 새 판을 받지 못했으면(저장해 둔 판을 보여 주는 중) 기다리지 않고
   // 바로 다시 받는다. 날이 바뀌었으면 오늘의 학습도 다음 하루치로 넘어간다.
-  const dayChanged = renderedDay !== todayInKorea();
   if (state.unconfirmed || !state.latest || Date.now() - state.loadedAt >= RELOAD_AFTER) {
     retry.reset();
-    if (await refresh()) return;
+    if (await refresh() && renderedDay === todayInKorea()) return;
   }
-  if (dayChanged && isStudyHome(parseRoute(window.location.hash))) render();
+  if (renderedDay !== todayInKorea() && parseRoute(window.location.hash).tab === 'study') render();
   else renderHeader();
 });
 
@@ -1269,7 +1224,7 @@ for (const link of tabLinks) {
   link.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // 새 탭·새 창으로 열기
     const route = parseRoute(window.location.hash);
-    if (!route.chapter && !route.sub && route.tab === link.dataset.tab) {
+    if (!route.sub && route.tab === link.dataset.tab) {
       // 이미 이 탭이다. 주소를 바꾸면(예: 주소 없이 연 첫 화면 → #/kr) 화면을 다시 그리면서 올라가던 것이 멈추므로,
       // 이동은 막고 맨 위로만 올린다.
       event.preventDefault();

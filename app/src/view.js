@@ -110,19 +110,6 @@ export function repoCard(repo) {
   };
 }
 
-/** 과정 진도: 읽은 장 수, 비율, 다음에 읽을 장. */
-export function studyProgress(chapters, doneIds) {
-  const doneSet = new Set(doneIds);
-  const done = chapters.filter((chapter) => doneSet.has(chapter.id)).length;
-  return {
-    done,
-    total: chapters.length,
-    percent: chapters.length > 0 ? Math.round((done / chapters.length) * 100) : 0,
-    next: chapters.find((chapter) => !doneSet.has(chapter.id)) ?? null,
-  };
-}
-
-
 /** 받은 데이터가 이 앱이 그릴 수 있는 판인지 확인한다. 문제없으면 null, 있으면 그 이유. */
 export function checkEdition(data) {
   if (data === null || typeof data !== 'object' || data.schema !== 1) {
@@ -153,7 +140,7 @@ function readQuery(queryString) {
 /**
  * 주소의 # 뒤를 읽어 어느 화면인지 정한다.
  *   #/kr 국내 뉴스(첫 화면) · #/world 해외 뉴스 · #/trends · #/trends/2027-01
- *   #/study · #/study/course · #/study/ch3 · #/search?q=검색어 · #/about
+ *   #/study · #/study/terms · #/study/concepts/2026-12 · #/search?q=검색어 · #/about
  * 모르는 주소는 첫 화면으로, 예전 주소 #/news는 해외 뉴스로 보낸다.
  */
 export function parseRoute(hash) {
@@ -161,21 +148,22 @@ export function parseRoute(hash) {
   const [path, queryString = ''] = raw.split('?');
   const [first, second, third] = path.split('/');
   const tab = first === 'news' ? 'world' : first;
-  const route = { tab: 'kr', sub: null, chapter: null, query: '' };
+  const route = { tab: 'kr', sub: null, query: '' };
   if (!TABS.includes(tab)) return route;
   route.tab = tab;
-  if (tab === 'trends' && /^\d{4}-(0[1-9]|1[0-2])$/.test(second)) route.sub = second;
-  if (tab === 'study' && second === 'course') {
-    route.sub = 'course';
-    if (['basic', 'intermediate', 'advanced'].includes(third)) route.level = third;
-  } else if (tab === 'study' && second) route.chapter = second;
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/;
+  if (tab === 'trends' && month.test(second)) route.sub = second;
+  if (tab === 'study' && ['terms', 'concepts'].includes(second)) {
+    route.sub = second;
+    if (month.test(third)) route.month = third;
+  }
   if (tab === 'search') route.query = readQuery(queryString);
   return route;
 }
 
-/** 오늘 판(받아 온 데이터)을 보여 주는 화면인가. 단계별 과정 목록과 각 장은 앱에 들어 있는 고정 내용만 보여 준다. */
+/** 지난 학습은 자체 월 파일을 쓴다. 새 판이 와도 펼친 용어와 풀고 있는 퀴즈를 유지한다. */
 export function showsEdition(route) {
-  return !(route.chapter || (route.tab === 'study' && route.sub === 'course'));
+  return !(route.tab === 'study' && route.sub);
 }
 
 /**
@@ -184,7 +172,6 @@ export function showsEdition(route) {
  */
 export function screenFor(route, { loading, hasEdition }) {
   if (route.tab === 'about' || route.tab === 'search') return route.tab;
-  if (route.chapter) return 'chapter';
   if (route.tab === 'study') return 'study';
   if (!hasEdition) {
     if (loading) return 'loading';
@@ -224,35 +211,11 @@ export function allConcepts(latest, concepts) {
   return [today, ...list.filter((concept) => concept.date !== date)];
 }
 
-function dayNumber(dateStr) {
-  const [year, month, day] = String(dateStr).split('-').map(Number);
-  return Math.round(Date.UTC(year, month - 1, day) / DAY);
-}
-
-// 주제 하나에 용어 5개. 두 주제에 걸친 날은 양쪽 이름을 모두 남긴다.
-export const BASICS_PER_DAY = 3;
-
-export function dailyBasics(sets) {
-  const terms = sets.flatMap((set) => set.terms.map((item) => ({ item, theme: set.theme })));
-  const days = [];
-  for (let start = 0; start < terms.length; start += BASICS_PER_DAY) {
-    const slice = terms.slice(start, start + BASICS_PER_DAY);
-    days.push({ themes: [...new Set(slice.map(({ theme }) => theme))], terms: slice.map(({ item }) => item) });
-  }
-  return days;
-}
-
-/** 그날의 하루치(dailyBasics가 나눈 것 가운데 하나). 날마다 다음 것으로 넘어가고 끝나면 처음으로 돌아온다. */
-export function pickBasics(days, dateStr) {
-  return days[dayNumber(dateStr) % days.length];
-}
-
 // ---------------------------------------------------------------- 검색 (앱 안의 내용만, 기기 안에서)
 
 const GROUPS = [
-  ['term', '기초 용어'],
+  ['term', 'AI 용어'],
   ['concept', '오늘의 개념 · 지난 개념'],
-  ['chapter', '단계별 과정'],
   ['kr', '오늘의 국내 뉴스'],
   ['world', '오늘의 해외 뉴스'],
   ['trend', '주간 트렌드'],
@@ -281,9 +244,9 @@ function searchable(kind, names, body, rest) {
 
 /**
  * 검색할 수 있게 앱 안의 내용을 한 줄씩 정리한다.
- * sets 기초 묶음, chapters 단계별 과정, concepts 오늘의 개념과 지난 개념, latest 오늘 판(뉴스·트렌드).
+ * sets AI 용어, concepts 오늘의 개념과 지난 개념, latest 오늘 판(뉴스·트렌드).
  */
-export function buildSearchIndex({ sets = [], chapters = [], concepts = [], latest = null }) {
+export function buildSearchIndex({ sets = [], concepts = [], latest = null }) {
   const entries = [];
   for (const set of sets) {
     for (const item of set.terms) {
@@ -295,12 +258,6 @@ export function buildSearchIndex({ sets = [], chapters = [], concepts = [], late
   for (const concept of concepts) {
     const body = `${concept.oneLine ?? ''} ${(concept.body ?? []).join(' ')} ${concept.analogy ?? ''}`;
     entries.push(searchable('concept', [concept.term], body, { item: concept }));
-  }
-  for (const chapter of chapters) {
-    const body = (chapter.sections ?? []).map((section) => `${section.heading} ${section.paragraphs.join(' ')}`).join(' ');
-    entries.push(
-      searchable('chapter', [chapter.title], `${chapter.summary} ${body}`, { title: chapter.title, sub: chapter.summary, href: `#/study/${chapter.id}` }),
-    );
   }
   const addNews = (kind, items) => {
     for (const item of items ?? []) {
