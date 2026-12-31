@@ -1,6 +1,6 @@
 // 하루 한 번 실행하는 업데이트 작업.
 //   npm run update
-// 뉴스·트렌드를 수집하고 GPT·Claude로 정리해 app/data/latest.json과 concepts.json을 쓴다.
+// 뉴스와 개념은 매일, 트렌드는 주 1회 수집·정리해서 app/data/에 쓴다.
 //
 // 환경 변수 (모두 선택):
 //   OPENAI_API_KEY     GPT 사용
@@ -8,11 +8,10 @@
 //   OPENAI_MODEL, ANTHROPIC_MODEL  모델 바꾸기
 //   GITHUB_TOKEN       GitHub API 한도 늘리기
 // 키가 하나도 없으면 AI 요약 없이 원문 제목·발췌와 기본 사전으로 만든다.
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readFile, writeFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAPTERS } from '../app/src/curriculum.js';
-import { LINEUP } from '../app/src/lineup.js';
+import { openArchive } from './archive.mjs';
 import { FEEDS } from './config.mjs';
 import { cleanSecrets } from './env.mjs';
 import { GLOSSARY } from './glossary.mjs';
@@ -69,22 +68,23 @@ async function main() {
 
   const conceptsFile = path.join(dataDir, 'concepts.json');
   const history = await readJson(conceptsFile, []);
+  const previous = await readPrevious(path.join(dataDir, 'latest.json'));
+  const archive = await openArchive(dataDir, previous?.trends);
 
   console.log('AIIA 업데이트 시작: 뉴스와 트렌드를 모으는 중…');
   const { latest, concepts } = await buildEdition({
     now: new Date(),
     feeds: FEEDS,
-    chapters: CHAPTERS.map(({ id, title }) => ({ id, title })),
+    lastIssue: archive.lastIssue,
     glossary: GLOSSARY,
     history,
-    previous: await readPrevious(path.join(dataDir, 'latest.json')),
-    lineupRepos: LINEUP.map((entry) => entry.repo),
+    previous,
     fetchText,
     fetchJson,
     llm,
   });
 
-  await mkdir(dataDir, { recursive: true });
+  latest.trends = await archive.publish(latest.trends, writeJson);
   await writeJson(path.join(dataDir, 'latest.json'), latest);
   await writeJson(conceptsFile, concepts);
 
@@ -94,7 +94,7 @@ async function main() {
   console.log(`\n${latest.date} 판 완성`);
   console.log(`  국내 뉴스 ${latest.newsKr.items.length}건 (AI 요약 ${summarized(latest.newsKr.items)}건)`);
   console.log(`  해외 뉴스 ${latest.news.length}건 (AI 요약 ${summarized(latest.news)}건)`);
-  console.log(`  트렌드 ${repoCount}개 저장소 (그림 ${pictured}개), 라인업 별 수 ${Object.keys(latest.trends.lineupStars).length}/${LINEUP.length}개`);
+  console.log(`  트렌드 ${latest.trends.week ?? '이전 판'} · ${repoCount}개 저장소 (그림 ${pictured}개), 보관 ${latest.trends.weeks.length}주`);
   const before = latest.shown.filter((entry) => entry.date < latest.date);
   console.log(`  다시 싣지 않는 기사  앞선 ${before.length}일치 ${before.reduce((sum, entry) => sum + entry.urls.length, 0)}건`);
   console.log(`  개념   ${latest.concept.term} (${latest.concept.by})`);

@@ -1,7 +1,7 @@
 // 화면 코드(app/src/main.js)를 가짜 화면에서 실제로 돌려 본다. 보는 것은 "판을 받는 흐름"뿐이다:
 // 새 판을 받지 못했을 때 다시 받아 보기, 연결이 돌아왔을 때, 앱으로 돌아왔을 때, 읽는 중에는 목록을 바꾸지 않기.
 // 화면이 어떻게 보이는지는 브라우저에서 확인한다. 여기서는 요청 횟수, 걸어 둔 시간표, 맨 위 줄, 그려진 목록이 어느 판인지를 본다.
-// 맨 끝에서는 오늘의 학습에 하루 분량(기초 상식 3개, 용어 3개)만 그려지는지도 본다.
+// 맨 끝에서는 오늘의 학습에 하루 분량(기초 용어 3개)만 그려지는지도 본다.
 //
 // main.js는 불러오는 순간 화면을 그리기 시작하므로, 경우마다 가짜 화면을 새로 만들고 main.js를 새로 불러온다.
 import assert from 'node:assert/strict';
@@ -36,13 +36,13 @@ function edition(date, generatedAt, word) {
     briefing: null,
     news: [item('n1', `${word} 해외 기사`)],
     newsKr: { briefing: null, items: [item('k1', `${word} 국내 기사`)] },
-    trends: { sections: [], lineupStars: {} },
+    trends: { sections: [] },
     concept: {
       term: `${word} 개념`,
       oneLine: '한 줄 설명.',
       body: ['본문.'],
       analogy: '비유.',
-      chapter: null,
+      chapter: 'ch1', // 예전 판의 필드가 남아 있어도 관련 장은 그리지 않는다
       quiz: { q: '문제?', choices: ['가', '나'], answer: 0, why: '풀이.' },
       date,
       by: 'gpt-test',
@@ -132,7 +132,7 @@ let cases = 0;
  * plan이 바닥나면 연결 실패로 답한다.
  * now는 앱을 여는 시각이다.
  */
-async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z' } = {}) {
+async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z', archive = {}, done = [] } = {}) {
   cases += 1;
   const timers = new Map();
   let nextTimer = 1;
@@ -147,6 +147,7 @@ async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z' }
     now: Date.parse(now),
     scrollY: 0,
     requests: 0, // latest.json을 요청한 횟수
+    weeklyRequests: [],
     plan: [...plan],
     status: () => el('status').textContent,
     editionLabel: () => el('edition').textContent,
@@ -219,6 +220,7 @@ async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z' }
     clearTimeout: (id) => timers.delete(id),
   };
   Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true, writable: true });
+  window.localStorage.setItem('aiia.done', JSON.stringify(done));
   Date.now = () => world.now;
   t.after(() => {
     Date.now = realNow;
@@ -226,6 +228,12 @@ async function open(t, plan, { hash = '#/kr', now = '2026-12-25T05:00:00.000Z' }
 
   globalThis.fetch = async (input) => {
     if (String(input).includes('concepts')) return new Response('[]', { status: 200 });
+    if (String(input).includes('data/trends/')) {
+      const week = input.split('/').at(-1).slice(0, -5);
+      world.weeklyRequests.push(week);
+      if (!archive[week]) return new Response('', { status: 404 });
+      return new Response(JSON.stringify(archive[week]));
+    }
     world.requests += 1;
     const step = world.plan.shift() ?? { fail: true };
     if (step.gate) await step.gate;
@@ -470,23 +478,21 @@ test('판과 무관한 화면(기초 과정의 장)을 읽는 중에 새 판이 
 
 // ---------------------------------------------------------------- 오늘의 학습: 하루 분량
 //
-// 기초 상식과 용어는 앱에 들어 있고(판과 무관), 날짜에 따라 하루치가 정해진다. 17일이면 한 바퀴를 돈다.
+// 기초 용어는 앱에 들어 있고(판과 무관), 날짜에 따라 하루치가 정해진다. 17일이면 한 바퀴를 돈다.
 
-const ALL_FACTS = BASIC_SETS.flatMap((set) => set.facts);
 const ALL_TERMS = BASIC_SETS.flatMap((set) => set.terms);
-/** 화면에 그려진 기초 상식과 용어의 id. 상식은 제목, 용어는 한 줄 정의가 화면에 있는지로 본다(둘 다 항목마다 다르다). */
 const basicsOn = (screen) => ({
-  facts: ALL_FACTS.filter((fact) => screen.includes(fact.title)).map((fact) => fact.id),
   terms: ALL_TERMS.filter((term) => screen.includes(term.oneLine)).map((term) => term.id),
 });
 
-test('오늘의 학습에는 기초 상식 3개와 용어 3개만 나오고, 며칠째인지 적는다', async (t) => {
+test('오늘의 학습에는 기초 용어 3개와 오늘의 개념이 나오고, 며칠째인지 적는다', async (t) => {
   // 한국 날짜 2026-12-25는 17일 가운데 5일째: 셋째 주제(AI의 큰 지도)의 뒤쪽 세 개씩
   const app = await open(t, [{ fresh: NEW }], { hash: '#/study' });
   await app.loaded;
   const screen = app.screen();
-  assert.deepEqual(basicsOn(screen), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
-  assert.ok(screen.includes('AI 기초 상식 3') && screen.includes('AI 기초 용어 3'), screen.slice(0, 400));
+  assert.deepEqual(basicsOn(screen), { terms: ['deep-learning', 'generative-ai', 'llm'] });
+  assert.match(screen, /AI 기초 용어 3.*오늘의 개념.*오늘 개념.*확인 문제/);
+  assert.doesNotMatch(screen, /기초 상식|관련 장/);
   assert.match(screen, /17일 가운데 5일째/);
   assert.doesNotMatch(screen, /마지막 날이라/);
 });
@@ -496,20 +502,20 @@ test('오늘의 학습: 하루치가 두 주제에 걸친 날에는 두 주제�
   const app = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-22T05:00:00.000Z' });
   await app.loaded;
   const screen = app.screen();
-  assert.deepEqual(basicsOn(screen), { facts: ['f-d01-4', 'f-d01-5', 'f-d02-1'], terms: ['sdk', 'plugin', 'cpu'] });
+  assert.deepEqual(basicsOn(screen), { terms: ['sdk', 'plugin', 'cpu'] });
   assert.ok(screen.includes('컴퓨터와 대화하는 방법 · 컴퓨터의 몸'), screen.slice(0, 400));
 });
 
-test('오늘의 학습: 한 바퀴의 마지막 날에는 남은 2개씩만 나오고 제목의 숫자도 2다. 다음 날은 처음으로 돌아간다', async (t) => {
+test('오늘의 학습: 한 바퀴의 마지막 날에는 남은 2개만 나오고 제목의 숫자도 2다. 다음 날은 처음으로 돌아간다', async (t) => {
   const last = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2027-01-06T05:00:00.000Z' });
   await last.loaded;
-  assert.deepEqual(basicsOn(last.screen()), { facts: ['f-d10-4', 'f-d10-5'], terms: ['latency', 'rate-limit'] });
-  assert.ok(last.screen().includes('AI 기초 상식 2') && last.screen().includes('AI 기초 용어 2'), last.screen().slice(0, 400));
-  assert.match(last.screen(), /17일 가운데 17일째.*마지막 날이라 남은 2개씩만 나옵니다/, '하루 3개씩이라고만 적으면 2개가 나온 날에 빠진 것처럼 보인다');
+  assert.deepEqual(basicsOn(last.screen()), { terms: ['latency', 'rate-limit'] });
+  assert.ok(last.screen().includes('AI 기초 용어 2'), last.screen().slice(0, 400));
+  assert.match(last.screen(), /17일 가운데 17일째.*마지막 날이라 남은 2개만 나옵니다/, '하루 3개씩이라고만 적으면 2개가 나온 날에 빠진 것처럼 보인다');
 
   const first = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2027-01-07T05:00:00.000Z' });
   await first.loaded;
-  assert.deepEqual(basicsOn(first.screen()), { facts: ['f-d01-1', 'f-d01-2', 'f-d01-3'], terms: ['gui', 'cli', 'api'] });
+  assert.deepEqual(basicsOn(first.screen()), { terms: ['gui', 'cli', 'api'] });
 });
 
 // 하루치는 한국 날짜로 고른다. 한국의 자정은 UTC로 전날 15시라, UTC 날짜로 고르면 자정부터 아침 9시까지 어제 것이 나온다.
@@ -517,12 +523,12 @@ test('오늘의 학습은 한국 시간 자정을 경계로 다음 날 것으로
   // 한국 시간 12월 24일 23:30 → 4일째: 둘째 주제의 마지막 하나와 셋째 주제의 첫 둘
   const before = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-24T14:30:00.000Z' });
   await before.loaded;
-  assert.deepEqual(basicsOn(before.screen()), { facts: ['f-d02-5', 'f-d03-1', 'f-d03-2'], terms: ['cloud', 'ai', 'machine-learning'] });
+  assert.deepEqual(basicsOn(before.screen()), { terms: ['cloud', 'ai', 'machine-learning'] });
 
   // 한국 시간 12월 25일 00:30(UTC로는 아직 24일) → 5일째
   const after = await open(t, [{ fresh: NEW }], { hash: '#/study', now: '2026-12-24T15:30:00.000Z' });
   await after.loaded;
-  assert.deepEqual(basicsOn(after.screen()), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
+  assert.deepEqual(basicsOn(after.screen()), { terms: ['deep-learning', 'generative-ai', 'llm'] });
 });
 
 test('오늘의 학습을 켜 둔 채 자정을 넘기고 돌아오면 다음 날 것으로 바뀐다', async (t) => {
@@ -533,6 +539,59 @@ test('오늘의 학습을 켜 둔 채 자정을 넘기고 돌아오면 다음 �
   await app.hide();
   app.now += 10 * MINUTE; // 한국 시간 25일 00:05. 판을 다시 받을 만큼 지나지는 않았다
   await app.show();
-  assert.deepEqual(basicsOn(app.screen()), { facts: ['f-d03-3', 'f-d03-4', 'f-d03-5'], terms: ['deep-learning', 'generative-ai', 'llm'] });
+  assert.deepEqual(basicsOn(app.screen()), { terms: ['deep-learning', 'generative-ai', 'llm'] });
   assert.equal(app.requests, 1, '날만 바뀐 것이므로 판을 다시 받지는 않는다');
+});
+
+test('기초 진도를 보존하고 다음 단계로 이어 간다. 다른 단계도 바로 열 수 있다', async (t) => {
+  const done = Array.from({ length: 10 }, (_, index) => `ch${index + 1}`);
+  const app = await open(t, [{ fail: true }], { hash: '#/study/course', done });
+  await app.loaded;
+  assert.match(app.screen(), /중급 과정.*4장 중 0장 읽음.*모호한 요청/);
+  await app.go('#/study/course/basic');
+  assert.match(app.screen(), /기초 과정.*10장 중 10장 읽음.*다음 단계 · 중급/);
+  await app.go('#/study/ch10');
+  assert.match(app.screen(), /기초 10장.*읽음으로 표시했습니다.*다음 단계 · 중급/);
+  await app.go('#/study/ch14');
+  assert.match(app.screen(), /중급 4장.*다음 단계 · 고급/);
+  await app.go('#/study/course/advanced');
+  assert.match(app.screen(), /고급 과정.*4장 중 0장 읽음/);
+  await app.go('#/study/ch18');
+  assert.match(app.screen(), /고급 4장.*확인 문제.*마지막 장/);
+});
+
+test('지난 형식의 판과 검색 결과에 관련 장과 고정 도구가 다시 나타나지 않는다', async (t) => {
+  const app = await open(t, [{ fresh: NEW }], { hash: '#/trends/lineup' });
+  await app.loaded;
+  assert.match(app.screen(), /주간 트렌드.*1월.*12월.*2027년 1월 1일/);
+  assert.doesNotMatch(app.screen(), /꾸준히 쓰는/);
+  await app.go('#/search?q=개념');
+  assert.match(app.screen(), /오늘 개념/);
+  assert.doesNotMatch(app.screen(), /관련 장|꾸준히 쓰는|기초 상식/);
+  await app.go('#/search?q=CLI');
+  assert.match(app.screen(), /유튜브에서 한국어 영상 찾기.*AI CLI 한국어/);
+});
+
+test('월별 목록은 선택한 달만 요청하고 최신 주를 재사용한다. 한 주가 없어도 다른 주는 보인다', async (t) => {
+  const issue = (week, name) => ({ week, date: week, sections: [{ id: 'new', label: '프로젝트', items: [
+    { name: `org/${name}`, url: 'https://github.com/org/example', stars: 91, ageDays: 3, starsPerDay: 30 },
+  ] }] });
+  const latest = edition('2027-01-29', '2027-01-29T00:00:00Z', '금요일');
+  const archive = {
+    '2027-01-01': issue('2027-01-01', 'first'),
+    '2027-01-15': issue('2027-01-15', 'third'),
+    '2027-01-22': issue('2027-01-22', 'fourth'),
+  };
+  const weeks = ['2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29', '../invalid'];
+  latest.trends = { ...issue('2027-01-29', 'last'), weeks };
+  const app = await open(t, [{ fresh: latest }], { hash: '#/trends', archive });
+  await app.loaded;
+  assert.match(app.screen(), /5주차.*1월 22일 ~ 1월 28일 공개.*last/);
+  assert.deepEqual(app.weeklyRequests, []);
+  await app.go('#/trends/2027-01');
+  assert.deepEqual(app.weeklyRequests, weeks.slice(0, 4));
+  assert.match(app.screen(), /1월 모아보기 · 5주.*1주차.*first.*다시 시도.*3주차.*third.*4주차.*fourth.*5주차.*last/);
+  await app.go('#/trends/2027-02');
+  assert.match(app.screen(), /아직 이달에 발행한 트렌드가 없습니다/);
+  assert.equal(app.weeklyRequests.length, 4);
 });

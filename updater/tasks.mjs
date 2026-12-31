@@ -347,8 +347,7 @@ export function plainTrends(sections, limit = Infinity) {
 
 // ---------------------------------------------------------------- 오늘의 개념
 
-export function conceptTask({ date, headlines, recentTerms, chapters }) {
-  const chapterIds = chapters.map((chapter) => chapter.id);
+export function conceptTask({ date, headlines, recentTerms }) {
   const recent = new Set(recentTerms.map(normalizeTerm));
 
   return {
@@ -365,14 +364,9 @@ export function conceptTask({ date, headlines, recentTerms, chapters }) {
 - oneLine: 한 문장 정의
 - paragraphs: 문단 3개. ① 무엇인가 ② 어떻게 동작하는가 ③ 오늘 소식과 어떻게 이어지는가
 - analogy: 일상에 빗댄 비유 한두 문장
-- chapter: 이 개념과 가장 관련 깊은 기초 과정 장의 id. 맞는 장이 없으면 "none"
 - quiz: 이해를 확인하는 4지선다 문제 하나. answerIndex는 정답 보기의 순서(첫 보기가 0), explanation은 그 보기가 정답인 이유
 
 개념 설명은 일반적으로 확립된 지식으로 쓰되, ③번 문단에서 오늘 소식을 언급할 때는 아래 목록에 나온 내용만 씁니다.
-
-<기초 과정>
-${chapters.map((chapter) => `${chapter.id}: ${chapter.title}`).join('\n')}
-</기초 과정>
 
 <오늘의 소식>
 ${headlines.map((headline) => `- ${headline}`).join('\n')}
@@ -384,7 +378,6 @@ ${headlines.map((headline) => `- ${headline}`).join('\n')}
         oneLine: { type: 'string' },
         paragraphs: { type: 'array', items: { type: 'string' } },
         analogy: { type: 'string' },
-        chapter: { type: 'string', enum: [...chapterIds, 'none'] },
         quiz: {
           type: 'object',
           properties: {
@@ -397,7 +390,7 @@ ${headlines.map((headline) => `- ${headline}`).join('\n')}
           additionalProperties: false,
         },
       },
-      required: ['term', 'oneLine', 'paragraphs', 'analogy', 'chapter', 'quiz'],
+      required: ['term', 'oneLine', 'paragraphs', 'analogy', 'quiz'],
       additionalProperties: false,
     },
     validate(data) {
@@ -423,7 +416,6 @@ ${headlines.map((headline) => `- ${headline}`).join('\n')}
         oneLine,
         paragraphs,
         analogy: text(data.analogy),
-        chapter: chapterIds.includes(data.chapter) ? data.chapter : 'none',
         quiz: {
           question: text(quiz.question),
           choices,
@@ -443,7 +435,6 @@ export function applyConcept(data, by, date) {
     oneLine: data.oneLine,
     body: data.paragraphs,
     analogy: data.analogy || null,
-    chapter: data.chapter === 'none' ? null : data.chapter,
     quiz: {
       q: data.quiz.question,
       choices: data.quiz.choices,

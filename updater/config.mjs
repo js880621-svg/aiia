@@ -47,8 +47,8 @@ export const FEEDS = [
   { id: 'dailysecu', name: '데일리시큐', url: 'https://www.dailysecu.com/rss/allArticle.xml', lang: 'ko', tz: '+09:00', focus: 'general', pools: ['kr'] },
 ];
 
-// 하루에 싣는 건수. 날마다 읽는 앱이라, 한 번에 다 읽을 수 있을 만큼만 싣는다.
-// (학습 탭의 기초 상식·용어는 하루 3개씩이고, 그 수는 app/src/view.js의 BASICS_PER_DAY에 있다.)
+// 뉴스는 매일, 트렌드는 주간 발행 때 싣는 건수.
+// (학습 탭의 기초 용어는 하루 3개씩이고, 그 수는 app/src/view.js의 BASICS_PER_DAY에 있다.)
 export const DAILY = {
   news: 6, // 해외 뉴스
   newsKr: 5, // 국내 뉴스

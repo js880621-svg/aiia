@@ -66,20 +66,18 @@ const fetchJson = async (url) => {
   throw new Error('HTTP 404');
 };
 
-const CHAPTERS = [{ id: 'ch1', title: 'AI란 무엇인가' }];
 const GLOSSARY = [
   {
     term: '토큰',
     oneLine: '모델이 글을 다루는 최소 단위.',
     body: ['문단1', '문단2'],
     analogy: '레고 블록.',
-    chapter: 'ch1',
     quiz: { q: '토큰이란?', choices: ['가', '나', '다'], answer: 0, why: '가.' },
   },
 ];
 
 function base(over = {}) {
-  return { now: NOW, feeds: FEEDS, chapters: CHAPTERS, glossary: GLOSSARY, history: [], fetchText, fetchJson, llm: createLlm({}), ...over };
+  return { now: NOW, feeds: FEEDS, glossary: GLOSSARY, history: [], fetchText, fetchJson, llm: createLlm({}), ...over };
 }
 
 // 과제 이름에 따라 준비된 답을 하는 가짜 AI. 받은 과제를 기록한다.
@@ -102,7 +100,6 @@ const CANNED = {
     oneLine: '답하기 전에 단계적으로 생각하는 모델.',
     paragraphs: ['무엇인가.', '어떻게 동작하나.', '오늘 소식과의 연결.'],
     analogy: '풀이 과정을 적는 학생.',
-    chapter: 'ch1',
     quiz: { question: '추론 모델의 특징은?', choices: ['가', '나', '다', '라'], answerIndex: 1, explanation: '나.' },
   },
 };
@@ -210,6 +207,54 @@ test('GitHub 검색이 실패하면 뉴스만으로 만들고 실패를 기록�
   );
 });
 
+test('한 주 안에서는 GitHub·README·트렌드 AI 호출 없이 지난 주간 목록을 쓰고 뉴스와 개념은 새로 만든다', async () => {
+  const openai = fakeProvider('openai', 'gpt-test');
+  const githubCalls = [];
+  const textCalls = [];
+  const lastIssue = { week: '2026-12-18', date: '2026-12-19', sections: [{ id: 'new', items: [{ name: 'a/old' }] }] };
+  const { latest } = await buildEdition(base({
+    lastIssue,
+    llm: createLlm({ openai }),
+    fetchJson: async (url) => { githubCalls.push(url); return SEARCH_RESULT; },
+    fetchText: async (url) => { textCalls.push(url); return fetchText(url); },
+  }));
+  assert.equal(latest.date, '2026-12-24');
+  assert.deepEqual(latest.trends, lastIssue);
+  assert.deepEqual(githubCalls, []);
+  assert.deepEqual(textCalls, FEEDS.map((feed) => feed.url));
+  assert.deepEqual(openai.tasks.map((task) => task.name).sort(), ['concept', 'news']);
+  assert.ok(latest.news.length);
+  assert.equal(latest.concept.date, latest.date);
+  assert.doesNotMatch(openai.tasks.find((task) => task.name === 'concept').user, /a\/old/);
+});
+
+test('한 주의 첫 실행에만 수집하고 같은 주에 다시 실행해도 주간 데이터가 달라지지 않는다', async () => {
+  const openai = fakeProvider('openai', 'gpt-test');
+  const llm = createLlm({ openai });
+  const first = await buildEdition(base({ llm, lastIssue: { week: '2026-12-11', sections: [] } }));
+  assert.equal(first.latest.trends.week, '2026-12-18');
+  assert.equal(first.latest.trends.date, '2026-12-24');
+  assert.ok(first.latest.trends.sections.length);
+  const again = await buildEdition(base({ llm, previous: first.latest }));
+  assert.deepEqual(again.latest.trends, first.latest.trends);
+  assert.equal(openai.tasks.filter((task) => task.name === 'trends').length, 1);
+  assert.equal(openai.tasks.filter((task) => task.name === 'concept').length, 2);
+});
+
+test('금요일 GitHub 수집이 실패해도 기존 목록을 지키며, 복구 뒤에 이번 주를 채운다', async () => {
+  const previous = { trends: { week: '2026-12-11', date: '2026-12-11', sections: [{ id: 'new', items: [{ name: 'a/past' }] }] } };
+  const failed = await buildEdition(base({ previous, fetchJson: async () => { throw new Error('HTTP 503'); } }));
+  assert.deepEqual(failed.latest.trends, previous.trends);
+  assert.ok(failed.latest.meta.warnings.some((line) => line.includes('다음 실행')));
+  const recovered = await buildEdition(base({ previous: failed.latest }));
+  assert.equal(recovered.latest.trends.week, '2026-12-18');
+  assert.ok(recovered.latest.trends.sections[0].items.some((repo) => repo.id === 'a/fast'));
+});
+
+test('트렌드를 재사용하는 날에 뉴스 수집이 전부 끊기면 당일 판을 빈 뉴스로 덮지 않는다', async () => {
+  await assert.rejects(buildEdition(base({ lastIssue: { week: '2026-12-18', sections: [] }, feeds: [] })), /수집/);
+});
+
 test('뉴스도 트렌드도 하나도 못 모으면 실패한다(어제 데이터를 빈 내용으로 덮어쓰지 않도록)', async () => {
   const offline = async () => {
     throw new Error('fetch failed');
@@ -315,6 +360,41 @@ const YNA_BODY = rss([
 ]);
 const poolFetchText = async (url) => (url === 'https://feeds.test/yna' ? YNA_BODY : fetchText(url));
 
+test('1월 첫 7일 동안 뉴스 두 종류와 개념은 매일, 트렌드는 한 번만 요청한다', async () => {
+  const tasks = [];
+  const llm = {
+    preflight: async () => {},
+    available: () => true,
+    models: () => ({}),
+    warnings: [],
+    async run(order, task) { tasks.push(task.name); return null; },
+  };
+  let previous;
+  let searches = 0;
+  for (let day = 1; day <= 8; day++) {
+    const now = new Date(`2027-01-0${day}T05:17:00+09:00`);
+    const { latest } = await buildEdition(base({
+      now, previous, llm, feeds: POOL_FEEDS,
+      fetchText: async (url) => {
+        if (url.includes('/readme')) return 'test';
+        const story = { title: 'AI ' + day + ' ' + url, link: url + '/' + day, desc: 'AI', date: now.toISOString() };
+        return rss([story]);
+      },
+      fetchJson: async () => { searches++; return SEARCH_RESULT; },
+    }));
+    previous = latest;
+    assert.equal(latest.trends.week, day === 8 ? '2027-01-08' : '2027-01-01');
+    assert.equal(latest.date, `2027-01-0${day}`);
+    assert.equal(searches, day === 8 ? 4 : 2);
+    if (day === 7) {
+      assert.equal(tasks.length, 22);
+      for (const name of ['news', 'news_kr', 'concept']) assert.equal(tasks.filter((item) => item === name).length, 7);
+      assert.equal(tasks.filter((name) => name === 'trends').length, 1);
+    }
+  }
+  assert.equal(tasks.filter((name) => name === 'trends').length, 2);
+});
+
 // 국내 후보(최근 순): k1=yna/1(08:30), k2=aitimes/1(08:00), k3=aitimes/2(07:00). 날씨 기사는 AI와 무관해 빠진다.
 CANNED.news_kr = {
   briefing: ['공공 분야에서 AI 실증이 늘고 있다.'],
@@ -365,44 +445,6 @@ test('오늘의 개념을 고를 때 국내 기사 제목도 참고 자료로 �
   await buildEdition(base({ feeds: POOL_FEEDS, fetchText: poolFetchText, llm: createLlm({ anthropic }) }));
   const concept = anthropic.tasks.find((task) => task.name === 'concept');
   assert.ok(concept.user.includes('고양시, AI 기반 교통신호 실증'));
-});
-
-// ---------------------------------------------------------------- 라인업(예전부터 많이 쓰는 것)의 별 수
-
-const LINEUP_REPOS = ['tensorflow/tensorflow', 'pytorch/pytorch'];
-const lineupFetchJson = async (url) => {
-  if (url.includes('repo%3A')) {
-    return { total_count: 2, items: [{ full_name: 'tensorflow/tensorflow', stargazers_count: 200227 }, { full_name: 'pytorch/pytorch', stargazers_count: 106284 }] };
-  }
-  return fetchJson(url);
-};
-
-test('라인업 저장소의 오늘 별 수를 받아 데이터에 싣는다', async () => {
-  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: lineupFetchJson }));
-  assert.deepEqual(latest.trends.lineupStars, { 'tensorflow/tensorflow': 200227, 'pytorch/pytorch': 106284 });
-  assert.ok(latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
-});
-
-test('라인업 별 수를 못 받아도 판은 만들고, 실패를 기록한다', async () => {
-  const failing = async (url) => {
-    if (url.includes('repo%3A')) throw new Error('HTTP 403');
-    return fetchJson(url);
-  };
-  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: failing }));
-  assert.deepEqual(latest.trends.lineupStars, {});
-  assert.ok(latest.meta.sources.failed.some((f) => f.name === 'GitHub 라인업 별 수' && f.error === 'HTTP 403'));
-  assert.equal(latest.news.length, 3);
-});
-
-test('라인업 목록을 주지 않으면 별 수를 묻지 않는다', async () => {
-  const asked = [];
-  const recording = async (url) => {
-    asked.push(url);
-    return fetchJson(url);
-  };
-  const { latest } = await buildEdition(base({ fetchJson: recording }));
-  assert.deepEqual(asked.filter((url) => url.includes('repo%3A')), []);
-  assert.deepEqual(latest.trends.lineupStars, {});
 });
 
 // ---------------------------------------------------------------- 국내/해외 나누기의 나머지 경우
@@ -565,41 +607,6 @@ test('국내 매체만 수집되고 GitHub도 실패해도 판은 만든다', as
   const { latest } = await buildEdition(base({ feeds: POOL_FEEDS, fetchText: onlyYna, fetchJson: failingJson }));
   assert.deepEqual(latest.newsKr.items.map((n) => n.url), ['https://yna.test/1']);
   assert.deepEqual(latest.news, []);
-});
-
-// ---------------------------------------------------------------- 라인업 별 수: 일부만 받은 경우
-
-const MANY_LINEUP = Array.from({ length: 12 }, (_, index) => `org/repo${index + 1}`); // 10개 + 2개로 나눠 묻는다
-const starsFor = (repos) => ({ items: repos.map((repo, index) => ({ full_name: repo, stargazers_count: 1000 + index })) });
-
-test('라인업 별 수 요청 중 일부가 실패해도, 이미 받은 별 수는 싣고 실패를 한 번 기록한다', async () => {
-  let asked = 0;
-  const secondFails = async (url) => {
-    if (!url.includes('repo%3A')) return fetchJson(url);
-    asked += 1;
-    if (asked === 2) throw new Error('HTTP 403');
-    return starsFor(MANY_LINEUP.slice(0, 10));
-  };
-  const { latest } = await buildEdition(base({ lineupRepos: MANY_LINEUP, fetchJson: secondFails }));
-  assert.equal(asked, 2);
-  assert.equal(Object.keys(latest.trends.lineupStars).length, 10);
-  assert.equal(latest.trends.lineupStars['org/repo1'], 1000);
-  assert.deepEqual(
-    latest.meta.sources.failed.filter((f) => f.name === 'GitHub 라인업 별 수'),
-    [{ name: 'GitHub 라인업 별 수', error: 'HTTP 403' }],
-  );
-  assert.ok(!latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
-});
-
-test('요청은 성공했는데 별 수가 오지 않은 라인업 저장소가 있으면(이름이 바뀐 경우 등) 이름을 경고로 남긴다', async () => {
-  const renamed = async (url) => {
-    if (!url.includes('repo%3A')) return fetchJson(url);
-    return { items: [{ full_name: 'tensorflow/tensorflow', stargazers_count: 200227 }, { full_name: 'meta/pytorch', stargazers_count: 106284 }] };
-  };
-  const { latest } = await buildEdition(base({ lineupRepos: LINEUP_REPOS, fetchJson: renamed }));
-  assert.deepEqual(latest.trends.lineupStars, { 'tensorflow/tensorflow': 200227 });
-  assert.ok(latest.meta.sources.ok.includes('GitHub 라인업 별 수'));
-  assert.ok(latest.meta.warnings.some((w) => /라인업/.test(w) && w.includes('pytorch/pytorch')), latest.meta.warnings.join(' | '));
 });
 
 test('수집 실패 이유에 토큰처럼 보이는 글자가 섞여 있으면 가리고 남긴다(데이터 파일은 공개된다)', async () => {

@@ -418,10 +418,11 @@ main {
   color: var(--accent);
 }
 
-/* 탭 안에서 화면을 고르는 두 칸 막대 */
+/* 탭 안에서 학습 화면과 단계를 고르는 막대 */
 .segments {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin-top: 14px;
   border: 1px solid var(--rule);
   border-radius: 8px;
@@ -445,7 +446,27 @@ main {
 
 .segments a + a {
   border-left: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+.segments a:last-child {
   border-radius: 0 7px 7px 0;
+}
+
+.segments + .segments {
+  margin-top: 12px;
+  border-color: var(--line);
+}
+
+.segments + .segments a {
+  border-color: var(--line);
+}
+
+.segments + .segments a[aria-current] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--accent);
+  outline-color: var(--focus);
 }
 
 .segments a[aria-current='page'] {
@@ -798,7 +819,7 @@ main {
   line-height: 1.45;
 }
 
-/* ---------------------------------------------------------------- 카드 (트렌드, 라인업, 기초 상식·용어)
+/* ---------------------------------------------------------------- 카드 (트렌드, 기초 용어)
    한 칸 = (순번) + 머리 + 그림 + 본문. 좁은 화면에서는 위에서 아래로 쌓이고,
    넓은 화면(맨 아래 @media)에서는 그림이 글 옆으로 간다. */
 
@@ -865,11 +886,6 @@ main {
   letter-spacing: -0.01em;
 }
 
-.basic-title.is-fact {
-  font-size: 1.0625rem;
-  line-height: 1.45;
-}
-
 .basic-sub {
   margin-top: 2px;
   color: var(--text-3);
@@ -887,40 +903,172 @@ main {
   margin-top: 12px;
 }
 
-/* 라인업: 왼쪽에 세로줄을 긋고 해마다 점을 찍는다 */
-.timeline {
-  margin-top: 6px;
-  list-style: none;
+/* 주간 트렌드와 월별 목록 */
+.archive-top,
+.archive-year,
+.issue-intro,
+.week-title {
+  display: flex;
+  align-items: center;
 }
 
-.timeline-year {
-  margin-left: 5px;
-  padding: 0 0 6px 18px;
-  border-left: 2px solid var(--line);
+.archive-top {
+  margin-top: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.year {
-  position: relative;
-  padding-top: 20px;
-  font-family: var(--serif);
-  font-size: 1.375rem;
+.archive-top h2 {
+  margin-right: auto;
+  font-size: 1.1875rem;
+  letter-spacing: -0.035em;
+}
+
+.archive-year,
+.latest-week {
+  font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1.2;
 }
 
-.year::before {
-  content: '';
-  position: absolute;
-  top: calc(20px + 0.6em - 6px);
-  left: -25px; /* 세로줄(2px)의 가운데에 지름 12px 점의 가운데를 맞춘다: -(18 + 1 + 6) */
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
+.archive-year a,
+.latest-week,
+.months > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-decoration: none;
 }
 
-.timeline .card {
-  padding-top: 14px;
+.archive-year a {
+  min-width: 36px;
+  color: var(--text-2);
+}
+
+.latest-week {
+  min-width: 54px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.latest-week[aria-current] {
+  text-decoration: none;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 6px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+
+.months > * {
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.months span {
+  background: var(--bg);
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.months a:not([aria-current]):hover,
+.week summary:hover {
+  background: var(--accent-soft);
+}
+
+.months a[aria-current] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.months a:focus-visible {
+  outline-offset: -4px;
+}
+
+.archive-title {
+  margin-top: 24px;
+}
+
+.issue-intro {
+  margin-top: 18px;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 3px;
+}
+
+.issue-intro h3 {
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.issue-intro p,
+.week-names {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.issue-intro + .group {
+  margin-top: 20px;
+}
+
+.week {
+  border-bottom: 1px solid var(--line);
+}
+
+.week summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 16px 4px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.week summary::-webkit-details-marker {
+  display: none;
+}
+
+.week-title {
+  font-weight: 800;
+  gap: 12px;
+}
+
+.week-title time {
+  color: var(--text-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.week summary .icon {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.week[open] summary .icon {
+  transform: rotate(90deg);
+}
+
+.week[open] .week-title {
+  color: var(--accent);
+}
+
+.week[open] .week-names {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .months {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
 }
 
 /* ---------------------------------------------------------------- 그림 (picture.js의 다섯 형태) */
@@ -1249,7 +1397,7 @@ main {
   line-height: 1.5;
 }
 
-/* 기초 상식·용어 다음에 오는 "오늘의 개념" 상자 */
+/* 기초 용어 다음에 오는 "오늘의 개념" 상자 */
 .group + .concept {
   margin-top: 32px;
 }

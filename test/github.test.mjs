@@ -31,11 +31,10 @@ function apiRepo(over = {}) {
   };
 }
 
-test('buildTrendQueries: 일반 검색은 14일, 도구 검색은 30일 안에 만들어진 저장소로 제한한다', () => {
+test('buildTrendQueries: 두 검색 모두 한국 시간 직전 금요일부터 목요일까지만 모은다', () => {
   const queries = buildTrendQueries(NOW);
   assert.deepEqual(queries.map((q) => q.id), ['general', 'tools']);
-  assert.match(queries[0].q, / created:>2026-12-10$/);
-  assert.match(queries[1].q, / created:>2026-11-24$/);
+  for (const { q } of queries) assert.ok(q.endsWith(' created:2026-12-11T00:00:00+09:00..2026-12-17T23:59:59+09:00'), q);
 });
 
 test('buildTrendQueries: GitHub 검색 한도(논리 연산자 5개)를 넘지 않는다', () => {

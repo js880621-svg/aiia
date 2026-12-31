@@ -110,7 +110,7 @@ export function repoCard(repo) {
   };
 }
 
-/** 기초 과정 진도: 읽은 장 수, 비율, 다음에 읽을 장. */
+/** 과정 진도: 읽은 장 수, 비율, 다음에 읽을 장. */
 export function studyProgress(chapters, doneIds) {
   const doneSet = new Set(doneIds);
   const done = chapters.filter((chapter) => doneSet.has(chapter.id)).length;
@@ -152,44 +152,43 @@ function readQuery(queryString) {
 
 /**
  * 주소의 # 뒤를 읽어 어느 화면인지 정한다.
- *   #/kr 국내 뉴스(첫 화면) · #/world 해외 뉴스 · #/trends · #/trends/lineup
+ *   #/kr 국내 뉴스(첫 화면) · #/world 해외 뉴스 · #/trends · #/trends/2027-01
  *   #/study · #/study/course · #/study/ch3 · #/search?q=검색어 · #/about
  * 모르는 주소는 첫 화면으로, 예전 주소 #/news는 해외 뉴스로 보낸다.
  */
 export function parseRoute(hash) {
   const raw = String(hash ?? '').replace(/^#\/?/, '');
   const [path, queryString = ''] = raw.split('?');
-  const [first, second] = path.split('/');
+  const [first, second, third] = path.split('/');
   const tab = first === 'news' ? 'world' : first;
   const route = { tab: 'kr', sub: null, chapter: null, query: '' };
   if (!TABS.includes(tab)) return route;
   route.tab = tab;
-  if (tab === 'trends' && second === 'lineup') route.sub = 'lineup';
-  if (tab === 'study' && second === 'course') route.sub = 'course';
-  else if (tab === 'study' && second) route.chapter = second;
+  if (tab === 'trends' && /^\d{4}-(0[1-9]|1[0-2])$/.test(second)) route.sub = second;
+  if (tab === 'study' && second === 'course') {
+    route.sub = 'course';
+    if (['basic', 'intermediate', 'advanced'].includes(third)) route.level = third;
+  } else if (tab === 'study' && second) route.chapter = second;
   if (tab === 'search') route.query = readQuery(queryString);
   return route;
 }
 
-/** 오늘 판(받아 온 데이터)을 보여 주는 화면인가. 기초 과정 목록과 각 장은 앱에 들어 있는 고정 내용만 보여 준다. */
+/** 오늘 판(받아 온 데이터)을 보여 주는 화면인가. 단계별 과정 목록과 각 장은 앱에 들어 있는 고정 내용만 보여 준다. */
 export function showsEdition(route) {
   return !(route.chapter || (route.tab === 'study' && route.sub === 'course'));
 }
 
 /**
  * 지금 그릴 화면의 이름. loading은 판을 받는 중인가, hasEdition은 보여 줄 판이 있는가.
- * 소개·검색·학습(오늘의 학습, 기초 과정, 각 장)·라인업은 앱에 들어 있는 내용이 있으므로 판이 없어도 그린다.
- * 뉴스와 "요즘 뜨는 것"은 판이 있어야 한다: 받는 중이면 'loading', 받지 못했으면 'error'
- * (트렌드 탭은 라인업으로 가는 길을 남겨 두는 'trends-error').
+ * 소개·검색·학습은 판이 없어도 그린다. 뉴스와 트렌드는 판을 기다린다.
  */
 export function screenFor(route, { loading, hasEdition }) {
   if (route.tab === 'about' || route.tab === 'search') return route.tab;
   if (route.chapter) return 'chapter';
   if (route.tab === 'study') return 'study';
-  if (route.tab === 'trends' && route.sub === 'lineup') return 'lineup';
   if (!hasEdition) {
     if (loading) return 'loading';
-    return route.tab === 'trends' ? 'trends-error' : 'error';
+    return 'error';
   }
   return route.tab === 'trends' ? 'trends' : 'news';
 }
@@ -211,7 +210,7 @@ export function searchHash(query) {
   return `#/search?q=${encodeURIComponent(String(query ?? '').trim())}`;
 }
 
-// ---------------------------------------------------------------- 하루치 기초 상식·용어, 라인업, 개념
+// ---------------------------------------------------------------- 하루치 용어와 개념
 
 /**
  * 오늘의 개념(받아 온 판 latest에 들어 있다)과 지난 개념 목록(concepts)을 날짜가 겹치지 않게 모은다. 새것부터.
@@ -230,26 +229,15 @@ function dayNumber(dateStr) {
   return Math.round(Date.UTC(year, month - 1, day) / DAY);
 }
 
-// 하루에 보는 기초 상식의 수이자 용어의 수. 주제 하나(5개씩)를 하루에 다 보기에는 많아 나눠 본다.
+// 주제 하나에 용어 5개. 두 주제에 걸친 날은 양쪽 이름을 모두 남긴다.
 export const BASICS_PER_DAY = 3;
 
-/**
- * 기초 묶음(주제마다 용어 5개와 상식 5개)을 순서대로 이어 하루치(용어 3개와 상식 3개)로 다시 나눈다.
- * 하루치가 두 주제에 걸치면 themes에 두 주제가 순서대로 들어간다. 마지막 날에는 남은 것만 든다.
- */
 export function dailyBasics(sets) {
-  const withTheme = (key) => sets.flatMap((set) => set[key].map((item) => ({ item, theme: set.theme })));
-  const terms = withTheme('terms');
-  const facts = withTheme('facts');
+  const terms = sets.flatMap((set) => set.terms.map((item) => ({ item, theme: set.theme })));
   const days = [];
-  for (let start = 0; start < Math.max(terms.length, facts.length); start += BASICS_PER_DAY) {
-    const dayTerms = terms.slice(start, start + BASICS_PER_DAY);
-    const dayFacts = facts.slice(start, start + BASICS_PER_DAY);
-    days.push({
-      themes: [...new Set([...dayFacts, ...dayTerms].map((entry) => entry.theme))],
-      terms: dayTerms.map((entry) => entry.item),
-      facts: dayFacts.map((entry) => entry.item),
-    });
+  for (let start = 0; start < terms.length; start += BASICS_PER_DAY) {
+    const slice = terms.slice(start, start + BASICS_PER_DAY);
+    days.push({ themes: [...new Set(slice.map(({ theme }) => theme))], terms: slice.map(({ item }) => item) });
   }
   return days;
 }
@@ -259,39 +247,15 @@ export function pickBasics(days, dateStr) {
   return days[dayNumber(dateStr) % days.length];
 }
 
-/**
- * "예전부터 지금까지 많이 쓰는 것" 목록을 옛것부터 연도별로 묶는다.
- * stars는 { 'owner/repo': 별 수 } (그날 받은 값). 못 받은 날에는 별 수 칸만 비운다.
- */
-export function lineupByYear(lineup, stars) {
-  const groups = new Map();
-  for (const entry of lineup) {
-    const count = stars?.[entry.repo] ?? null;
-    const item = {
-      ...entry,
-      url: `https://github.com/${entry.repo}`,
-      stars: count,
-      starsText: count === null ? null : `별 ${formatCount(count)}`,
-    };
-    if (!groups.has(entry.year)) groups.set(entry.year, []);
-    groups.get(entry.year).push(item);
-  }
-  return [...groups.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([year, items]) => ({ year, items: items.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0)) }));
-}
-
 // ---------------------------------------------------------------- 검색 (앱 안의 내용만, 기기 안에서)
 
 const GROUPS = [
   ['term', '기초 용어'],
-  ['fact', '기초 상식'],
   ['concept', '오늘의 개념 · 지난 개념'],
-  ['chapter', '기초 과정'],
+  ['chapter', '단계별 과정'],
   ['kr', '오늘의 국내 뉴스'],
   ['world', '오늘의 해외 뉴스'],
-  ['trend', '요즘 뜨는 저장소'],
-  ['lineup', '꾸준히 쓰는 도구'],
+  ['trend', '주간 트렌드'],
 ];
 const PER_GROUP = 6;
 
@@ -317,9 +281,9 @@ function searchable(kind, names, body, rest) {
 
 /**
  * 검색할 수 있게 앱 안의 내용을 한 줄씩 정리한다.
- * sets 기초 묶음, chapters 기초 과정, lineup 라인업, concepts 오늘의 개념과 지난 개념, latest 오늘 판(뉴스·트렌드).
+ * sets 기초 묶음, chapters 단계별 과정, concepts 오늘의 개념과 지난 개념, latest 오늘 판(뉴스·트렌드).
  */
-export function buildSearchIndex({ sets = [], chapters = [], lineup = [], concepts = [], latest = null }) {
+export function buildSearchIndex({ sets = [], chapters = [], concepts = [], latest = null }) {
   const entries = [];
   for (const set of sets) {
     for (const item of set.terms) {
@@ -327,7 +291,6 @@ export function buildSearchIndex({ sets = [], chapters = [], lineup = [], concep
         searchable('term', [item.term, item.full, item.reading, item.aliases ?? []], `${item.oneLine} ${item.explain} ${item.example}`, { item, name: item.term }),
       );
     }
-    for (const item of set.facts) entries.push(searchable('fact', [item.title], item.explain, { item }));
   }
   for (const concept of concepts) {
     const body = `${concept.oneLine ?? ''} ${(concept.body ?? []).join(' ')} ${concept.analogy ?? ''}`;
@@ -369,15 +332,6 @@ export function buildSearchIndex({ sets = [], chapters = [], lineup = [], concep
         }),
       );
     }
-  }
-  for (const entry of lineup) {
-    entries.push(
-      searchable('lineup', [entry.name, entry.repo, String(entry.repo).split('/')[1]], `${entry.summary ?? ''} ${entry.use ?? ''}`, {
-        title: entry.name,
-        sub: entry.summary ?? '',
-        url: `https://github.com/${entry.repo}`,
-      }),
-    );
   }
   return entries;
 }
@@ -456,18 +410,14 @@ export function search(index, query) {
 // 낱말로 쓰인 AI("AI 에이전트", "AI가")나 인공지능이 이미 들어 있는가. "training" 속의 ai는 아니다.
 const MENTIONS_AI = /(?:^|[^a-z])ai(?![a-z])|인공지능/i;
 
-/**
- * 앱 밖에서 더 찾아보는 주소. 유튜브는 인기순, GitHub는 별 많은 저장소 순으로 열린다.
- * 유튜브의 인기순은 예전의 "조회수순"이 바뀐 것으로, 조회수가 많은 영상이 앞에 오지만 시청 시간 등도 함께 반영되어
- * 정확한 조회수 순서는 아니다(2026-12-24에 열어서 확인). 그래서 "조회수순"이라고 적지 않는다.
- * 유튜브에는 "AI"를 붙여 찾는다. "API"만 넣으면 이름이 같은 노래·게임 영상이 앞을 채운다.
- */
+// 국내 영상을 찾도록 한국어 검색어를 보탠다. 검색 결과는 유튜브에서 정한다.
 export function outsideLinks(query) {
   const plain = String(query ?? '').trim();
-  const forVideos = MENTIONS_AI.test(plain) ? plain : `AI ${plain}`;
+  const topic = MENTIONS_AI.test(plain) ? plain : `AI ${plain}`;
+  const forVideos = topic.includes('한국어') ? topic : `${topic} 한국어`;
   const q = encodeURIComponent(plain);
   return [
-    { id: 'youtube', label: '유튜브에서 인기 영상 보기 (조회수 반영)', query: forVideos, url: `https://www.youtube.com/results?search_query=${encodeURIComponent(forVideos)}&sp=CAMSAhAB` },
+    { id: 'youtube', label: '유튜브에서 한국어 영상 찾기', query: forVideos, url: `https://www.youtube.com/results?search_query=${encodeURIComponent(forVideos)}&hl=ko&gl=KR` },
     { id: 'github', label: 'GitHub에서 별 많은 저장소 보기', query: plain, url: `https://github.com/search?q=${q}&type=repositories&s=stars&o=desc` },
     { id: 'google', label: '구글에서 찾기', query: plain, url: `https://www.google.com/search?q=${q}` },
     { id: 'naver', label: '네이버에서 찾기', query: plain, url: `https://search.naver.com/search.naver?query=${q}` },

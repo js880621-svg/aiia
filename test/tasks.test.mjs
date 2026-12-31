@@ -72,10 +72,6 @@ const SECTIONS = [
 ];
 const REPOS = SECTIONS.flatMap((s) => s.items);
 
-const CHAPTERS = [
-  { id: 'ch1', title: 'AI란 무엇인가' },
-  { id: 'ch5', title: '언어 모델과 토큰' },
-];
 
 function conceptData(over = {}) {
   return {
@@ -83,7 +79,6 @@ function conceptData(over = {}) {
     oneLine: '모델이 한 번에 볼 수 있는 글의 최대 분량.',
     paragraphs: ['무엇인가.', '어떻게 동작하나.', '오늘 소식과의 연결.'],
     analogy: '책상 위에 펼쳐 둘 수 있는 종이의 양과 같다.',
-    chapter: 'ch5',
     quiz: { question: '컨텍스트 윈도우란?', choices: ['가', '나', '다', '라'], answerIndex: 2, explanation: '다가 맞다.' },
     ...over,
   };
@@ -406,7 +401,7 @@ test('plainTrends: AI 없이도 같은 형태로 싣는다(소개 칸은 null, �
 // ---------- 오늘의 개념 ----------
 
 function conceptInput(over = {}) {
-  return { date: '2026-12-24', headlines: ['OpenAI ships a new reasoning model'], recentTerms: ['토큰', 'RAG'], chapters: CHAPTERS, ...over };
+  return { date: '2026-12-24', headlines: ['OpenAI ships a new reasoning model'], recentTerms: ['토큰', 'RAG'], ...over };
 }
 
 test('conceptTask: 프롬프트에 오늘 소식과 최근에 다룬 개념이 들어간다', () => {
@@ -416,9 +411,10 @@ test('conceptTask: 프롬프트에 오늘 소식과 최근에 다룬 개념이 �
   assert.ok(user.includes('RAG'));
 });
 
-test('conceptTask: 출력 형식의 chapter는 기초 과정의 장 id와 none만 허용한다', () => {
-  const { schema } = conceptTask(conceptInput());
-  assert.deepEqual(schema.properties.chapter.enum, ['ch1', 'ch5', 'none']);
+test('conceptTask: 관련 장을 고르기 위한 목록과 출력 필드를 보내지 않는다', () => {
+  const { schema, user } = conceptTask(conceptInput());
+  assert.ok(!('chapter' in schema.properties));
+  assert.doesNotMatch(user, /chapter|기초 과정/);
 });
 
 test('conceptTask.validate: 올바른 응답은 통과한다', () => {
@@ -452,14 +448,13 @@ test('applyConcept: 앱이 쓰는 형태로 바꾼다', () => {
     oneLine: '모델이 한 번에 볼 수 있는 글의 최대 분량.',
     body: ['무엇인가.', '어떻게 동작하나.', '오늘 소식과의 연결.'],
     analogy: '책상 위에 펼쳐 둘 수 있는 종이의 양과 같다.',
-    chapter: 'ch5',
     quiz: { q: '컨텍스트 윈도우란?', choices: ['가', '나', '다', '라'], answer: 2, why: '다가 맞다.' },
     by: 'claude-x',
   });
 });
 
-test('applyConcept: 맞는 장이 없으면(none) chapter는 null', () => {
-  assert.equal(applyConcept(conceptData({ chapter: 'none' }), 'claude-x', '2026-12-24').chapter, null);
+test('applyConcept: 지난 형식의 관련 장은 무시한다', () => {
+  assert.ok(!('chapter' in applyConcept(conceptData({ chapter: 'ch1' }), 'claude-x', '2026-12-24')));
 });
 
 test('glossaryConcept: 기본 사전의 항목에 날짜와 출처를 붙인다', () => {
@@ -468,7 +463,6 @@ test('glossaryConcept: 기본 사전의 항목에 날짜와 출처를 붙인다'
     oneLine: '모델이 글을 다루는 최소 단위.',
     body: ['문단1', '문단2'],
     analogy: '레고 블록.',
-    chapter: 'ch5',
     quiz: { q: '토큰이란?', choices: ['가', '나', '다'], answer: 0, why: '가.' },
   };
   assert.deepEqual(glossaryConcept(entry, '2026-12-24'), { date: '2026-12-24', ...entry, by: '기본 사전' });

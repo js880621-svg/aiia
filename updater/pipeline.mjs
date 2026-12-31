@@ -5,7 +5,7 @@ import { parseFeed } from './feeds.mjs';
 import { selectCandidates, looksForeign, sameStory } from './news.mjs';
 import { coveredTitles, notShown, shownRecord } from './shown.mjs';
 import { buildTrendQueries, searchUrl, readmeUrl, selectTrends, cleanReadme } from './github.mjs';
-import { lineupSearchUrls, starsFromSearch } from './lineup.mjs';
+import { fridayOf } from '../app/src/weekly.js';
 import { briefError } from './redact.mjs';
 import { kstDate, pickGlossaryConcept, recordConcept, conceptProviderOrder } from './study.mjs';
 import {
@@ -26,7 +26,7 @@ const NEWS_ORDER = ['openai', 'anthropic']; // 해외 뉴스
 const KR_NEWS_ORDER = ['anthropic', 'openai']; // 국내 뉴스
 const TRENDS_ORDER = ['anthropic', 'openai'];
 
-// 트렌드는 묶음마다 DAILY.trends개를 싣는데, AI가 "AI와 무관하다"며 빼는 저장소가 거의 날마다 나온다.
+// 트렌드는 묶음마다 DAILY.trends개를 싣는데, AI가 "AI와 무관하다"며 빼는 저장소가 자주 나온다.
 // 그래서 묶음마다 이만큼 더 소개를 맡겨 두었다가 빈자리를 채우고, 빠진 것이 없으면 싣지 않는다.
 const TRENDS_SPARE = 1;
 
@@ -45,7 +45,7 @@ const notIn = (published) => {
 /**
  * @param previous 직전에 만든 판(latest.json의 내용). 거기 실린 기사는 다시 싣지 않는다. 없으면 null.
  */
-export async function buildEdition({ now, feeds, chapters, glossary, history = [], previous = null, lineupRepos = [], fetchText, fetchJson, llm }) {
+export async function buildEdition({ now, feeds, glossary, history = [], previous = null, lastIssue = previous?.trends, fetchText, fetchJson, llm }) {
   const date = kstDate(now);
   const ok = [];
   const failed = [];
@@ -91,9 +91,12 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   const candidates = worldPick.list;
   const krCandidates = krPick.list;
 
-  // 2) GitHub 검색. 분당 요청 수 제한이 빡빡해서 차례로 부른다.
+  // 금요일에 한 번 발행한다. 그날 실행을 놓쳤으면 다음 실행에서 같은 주를 채운다.
+  // 이미 발행한 주에는 GitHub 검색·README·트렌드 AI 과제를 모두 건너뛴다.
+  const week = fridayOf(date);
+  const needsTrends = lastIssue?.week !== week;
   const rawRepos = [];
-  for (const query of buildTrendQueries(now)) {
+  for (const query of needsTrends ? buildTrendQueries(now) : []) {
     const name = `GitHub 검색(${query.id})`;
     try {
       const result = await fetchJson(searchUrl(query.q));
@@ -105,33 +108,6 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   }
   const sections = selectTrends(rawRepos, now, { perSection: DAILY.trends + TRENDS_SPARE });
   const repos = sections.flatMap((section) => section.items);
-
-  // 2-1) "예전부터 많이 쓰는 것" 목록의 오늘 별 수. 못 받아도 판은 만든다(앱은 별 수 없이 목록을 보여 준다).
-  let lineupStars = {};
-  if (lineupRepos.length > 0) {
-    const name = 'GitHub 라인업 별 수';
-    // 저장소가 많아 여러 번에 나눠 묻는다. 한 번이 실패해도 이미 받은 별 수는 쓴다.
-    const results = [];
-    let firstError = null;
-    for (const url of lineupSearchUrls(lineupRepos)) {
-      try {
-        results.push(await fetchJson(url));
-      } catch (err) {
-        firstError ??= err;
-      }
-    }
-    lineupStars = starsFromSearch(results, lineupRepos);
-    if (firstError) {
-      failed.push({ name, error: reason(firstError) });
-    } else {
-      ok.push(name);
-      // 요청은 됐는데 답에 없는 저장소: 이름이 바뀌었거나 없어졌을 수 있다. 조용히 빈칸으로 두지 않고 알린다.
-      const missing = lineupRepos.filter((repo) => !(repo in lineupStars));
-      if (missing.length > 0) {
-        warnings.push(`라인업 저장소 ${missing.length}곳의 별 수를 받지 못했습니다(이름이 바뀌었는지 확인 필요): ${missing.join(', ')}`);
-      }
-    }
-  }
 
   if (candidates.length === 0 && krCandidates.length === 0 && repos.length === 0) {
     const detail = failed.map((f) => `${f.name}(${f.error})`).join(', ') || '모은 항목이 없음';
@@ -192,7 +168,7 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   const [newsResult, trendsOut, conceptOut] = await Promise.all([
     newsWork(),
     repos.length > 0 ? llm.run(TRENDS_ORDER, trendsTask(repos, readmes)) : null,
-    llm.run(conceptProviderOrder(date), conceptTask({ date, headlines, recentTerms, chapters })),
+    llm.run(conceptProviderOrder(date), conceptTask({ date, headlines, recentTerms })),
   ]);
 
   // 5) 조립. AI가 못 한 부분은 원문·기본 사전으로 채운다.
@@ -200,12 +176,21 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
   const briefing = world.briefing;
   const news = world.news;
   const trendSections = trendsOut ? applyTrends(sections, trendsOut.data, trendsOut.by, DAILY.trends) : plainTrends(sections, DAILY.trends);
+  // 빈 검색 결과로 앞 주의 내용을 지우지 않는다. GitHub가 복구되면 다음 날 다시 시도한다.
+  let trends;
+  if (repos.length) {
+    trends = { week, date, sections: trendSections };
+  } else {
+    const fallback = lastIssue ?? previous?.trends;
+    trends = { week: fallback?.week ?? null, date: fallback?.date ?? previous?.date ?? null, sections: fallback?.sections ?? [] };
+    if (needsTrends) warnings.push('주간 트렌드를 수집하지 못했습니다. 다음 실행에서 다시 시도합니다.');
+  }
   const concept = conceptOut
     ? applyConcept(conceptOut.data, conceptOut.by, date)
     : glossaryConcept(pickGlossaryConcept(date, glossary, recentTerms), date);
 
   if (!newsResult.usedAi && !trendsOut && !conceptOut) {
-    warnings.push('AI 요약 없이 만든 판입니다: 뉴스·트렌드는 원문 그대로, 오늘의 개념은 기본 사전에서 가져왔습니다.');
+    warnings.push('AI 요약 없이 만든 판입니다: 뉴스는 원문 그대로, 오늘의 개념은 기본 사전에서 가져왔습니다.');
   }
 
   return {
@@ -216,7 +201,7 @@ export async function buildEdition({ now, feeds, chapters, glossary, history = [
       briefing, // 해외 뉴스의 "오늘의 흐름"
       news, // 해외 뉴스
       newsKr: { briefing: kr.briefing, items: kr.news }, // 국내 뉴스
-      trends: { sections: trendSections, lineupStars },
+      trends,
       concept,
       meta: {
         models: llm.models(),

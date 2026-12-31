@@ -16,7 +16,6 @@ import {
   searchHash,
   dailyBasics,
   pickBasics,
-  lineupByYear,
   buildSearchIndex,
   search,
   outsideLinks,
@@ -277,8 +276,11 @@ test('parseRoute: 예전 주소 #/news는 해외 뉴스로 보낸다', () => {
   assert.deepEqual(parseRoute('#/news'), route({ tab: 'world' }));
 });
 
-test('parseRoute: 탭 안의 화면(라인업, 기초 과정, 장)을 구분한다', () => {
-  assert.deepEqual(parseRoute('#/trends/lineup'), route({ tab: 'trends', sub: 'lineup' }));
+test('parseRoute: 탭 안의 화면(보관 월, 단계별 과정, 장)을 구분한다', () => {
+  assert.deepEqual(parseRoute('#/trends/lineup'), route({ tab: 'trends' }));
+  assert.deepEqual(parseRoute('#/trends/2027-01'), route({ tab: 'trends', sub: '2027-01' }));
+  assert.deepEqual(parseRoute('#/trends/2027-13'), route({ tab: 'trends' }));
+  assert.deepEqual(parseRoute('#/study/course/intermediate'), route({ tab: 'study', sub: 'course', level: 'intermediate' }));
   assert.deepEqual(parseRoute('#/study/course'), route({ tab: 'study', sub: 'course' }));
   assert.deepEqual(parseRoute('#/study/ch3'), route({ tab: 'study', chapter: 'ch3' }));
   assert.deepEqual(parseRoute('#/trends/extra'), route({ tab: 'trends' }));
@@ -304,18 +306,18 @@ test('searchHash: 검색어를 주소로 바꾼다(parseRoute가 되읽을 수 �
 
 // ---------- dailyBasics ----------
 
-// 주제 둘, 주제마다 용어 5개와 상식 5개(실제 묶음과 같은 모양)
+// 주제 둘, 주제마다 용어 5개(실제 묶음과 같은 모양)
 const basic = (id) => ({ id });
 const TWO_THEMES = [
-  { id: 'd01', theme: '첫 주제', terms: ['t1', 't2', 't3', 't4', 't5'].map(basic), facts: ['f1', 'f2', 'f3', 'f4', 'f5'].map(basic) },
-  { id: 'd02', theme: '둘째 주제', terms: ['t6', 't7', 't8', 't9', 't10'].map(basic), facts: ['f6', 'f7', 'f8', 'f9', 'f10'].map(basic) },
+  { id: 'd01', theme: '첫 주제', terms: ['t1', 't2', 't3', 't4', 't5'].map(basic) },
+  { id: 'd02', theme: '둘째 주제', terms: ['t6', 't7', 't8', 't9', 't10'].map(basic) },
 ];
 const idsOf = (items) => items.map((entry) => entry.id);
 
-test('dailyBasics: 묶음의 순서대로 하루에 용어 3개와 상식 3개씩 나누고, 마지막 날에는 남은 것만 싣는다', () => {
+test('dailyBasics: 묶음의 순서대로 하루에 용어 3개씩 나누고, 마지막 날에는 남은 것만 싣는다', () => {
   const days = dailyBasics(TWO_THEMES);
   assert.deepEqual(days.map((day) => idsOf(day.terms)), [['t1', 't2', 't3'], ['t4', 't5', 't6'], ['t7', 't8', 't9'], ['t10']]);
-  assert.deepEqual(days.map((day) => idsOf(day.facts)), [['f1', 'f2', 'f3'], ['f4', 'f5', 'f6'], ['f7', 'f8', 'f9'], ['f10']]);
+  assert.ok(days.every((day) => !("facts" in day)));
 });
 
 test('dailyBasics: 하루치가 두 주제에 걸치면 두 주제를 순서대로 적는다', () => {
@@ -334,36 +336,6 @@ test('pickBasics: 날짜가 하루 지날 때마다 다음 하루치로 넘어�
   assert.equal(pickBasics(days, '2026-12-25').id, 'd03');
   assert.equal(pickBasics(days, '2027-01-01').id, 'd10');
   assert.equal(pickBasics(days, '2027-01-02').id, 'd01');
-});
-
-// ---------- lineupByYear ----------
-
-const LINEUP = [
-  { repo: 'pytorch/pytorch', name: 'PyTorch', year: 2016 },
-  { repo: 'tensorflow/tensorflow', name: 'TensorFlow', year: 2015 },
-  // 같은 해에서는 별이 적은 것을 먼저 적어 둔다(정렬이 빠지면 테스트가 알아채도록)
-  { repo: 'ggml-org/llama.cpp', name: 'llama.cpp', year: 2023 },
-  { repo: 'ollama/ollama', name: 'Ollama', year: 2023 },
-];
-
-test('lineupByYear: 옛것부터 연도별로 묶고, 같은 해는 별이 많은 순으로 놓는다', () => {
-  const stars = { 'pytorch/pytorch': 106284, 'tensorflow/tensorflow': 200227, 'ollama/ollama': 191247, 'ggml-org/llama.cpp': 140466 };
-  assert.deepEqual(
-    lineupByYear(LINEUP, stars).map((group) => [group.year, group.items.map((item) => [item.name, item.starsText])]),
-    [
-      [2015, [['TensorFlow', '별 200k']]],
-      [2016, [['PyTorch', '별 106k']]],
-      [2023, [['Ollama', '별 191k'], ['llama.cpp', '별 140k']]],
-    ],
-  );
-});
-
-test('lineupByYear: 별 수를 못 받은 날에도 목록은 나온다(별 수 칸만 비움, 적어 둔 순서 그대로)', () => {
-  const groups = lineupByYear(LINEUP, undefined);
-  assert.deepEqual(groups.map((group) => group.year), [2015, 2016, 2023]);
-  assert.deepEqual(groups[2].items.map((item) => item.name), ['llama.cpp', 'Ollama']);
-  assert.equal(groups[0].items[0].starsText, null);
-  assert.equal(groups[0].items[0].url, 'https://github.com/tensorflow/tensorflow');
 });
 
 // ---------- 검색 ----------
@@ -386,7 +358,7 @@ const DATA = {
   newsKr: { items: [{ id: 'k1', title: '가스안전공사, AI로 사고 예측', titleKo: null, summaryKo: null, snippet: '현장 점검에 도입.', url: 'https://example.com/k1', source: '연합뉴스' }] },
   trends: { sections: [{ id: 'new', items: [{ id: 'a/term-cli', name: 'a/term-cli', description: 'A terminal toolkit', summaryKo: '터미널 도구 모음.', url: 'https://github.com/a/term-cli' }] }] },
 };
-const INDEX = buildSearchIndex({ sets: SETS, chapters: CHAPTER_LIST, lineup: LINEUP, latest: DATA });
+const INDEX = buildSearchIndex({ sets: SETS, chapters: CHAPTER_LIST, latest: DATA });
 const groupOf = (result, kind) => result.groups.find((group) => group.kind === kind);
 
 test('search: 용어 이름·읽는 법·다른 이름으로 찾고, 대소문자와 띄어쓰기를 가리지 않는다', () => {
@@ -403,15 +375,14 @@ test('search: 결과를 종류별로 묶어 정해진 순서로 돌려준다', (
   assert.equal(groupOf(result, 'trend').items[0].url, 'https://github.com/a/term-cli');
 });
 
-test('search: 기초 과정의 장은 화면에서 부르는 이름("기초 과정")으로 묶는다', () => {
-  assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').label, '기초 과정');
+test('search: 단계별 과정의 장은 화면에서 부르는 이름("단계별 과정")으로 묶는다', () => {
+  assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').label, '단계별 과정');
 });
 
-test('search: 상식, 학습 장, 국내 뉴스, 라인업도 찾는다', () => {
-  assert.equal(groupOf(search(INDEX, '글자 명령'), 'fact').items[0].item.id, 'f-d01-1');
+test('search: 학습 장과 국내 뉴스를 찾는다', () => {
+  assert.equal(groupOf(search(INDEX, '글자 명령'), 'fact'), undefined);
   assert.equal(groupOf(search(INDEX, '데이터센터'), 'chapter').items[0].href, '#/study/ch8');
   assert.equal(groupOf(search(INDEX, '가스안전공사'), 'kr').items[0].url, 'https://example.com/k1');
-  assert.equal(groupOf(search(INDEX, 'pytorch'), 'lineup').items[0].title, 'PyTorch');
 });
 
 test('search: 이름이 정확히 맞는 용어를 설명에만 나오는 용어보다 앞에 둔다', () => {
@@ -485,14 +456,17 @@ test('search: 빈 검색어, 너무 짧은 영문 한 글자, 없는 말은 결�
   }
 });
 
-test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜브는 인기순, GitHub는 별순)', () => {
+test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜브는 한국어 영상, GitHub는 별순)', () => {
   const links = outsideLinks('MCP 서버');
   assert.deepEqual(links.map((link) => link.id), ['youtube', 'github', 'google', 'naver']);
-  // 유튜브의 정렬은 정확한 조회수 순서가 아니므로 "조회수순"이라고 약속하지 않는다
-  assert.doesNotMatch(links[0].label, /조회수 ?순|조회수 많은/);
-  assert.match(links[0].label, /인기/);
+  assert.match(links[0].label, /한국어/);
+  assert.doesNotMatch(links[0].label, /인기순|조회수/);
   const byId = Object.fromEntries(links.map((link) => [link.id, link.url]));
-  assert.equal(byId.youtube, 'https://www.youtube.com/results?search_query=AI%20MCP%20%EC%84%9C%EB%B2%84&sp=CAMSAhAB');
+  const yt = new URL(byId.youtube);
+  assert.equal(yt.origin + yt.pathname, 'https://www.youtube.com/results');
+  assert.equal(yt.searchParams.get('search_query'), 'AI MCP 서버 한국어');
+  assert.equal(yt.searchParams.get('hl'), 'ko');
+  assert.equal(yt.searchParams.get('gl'), 'KR');
   assert.equal(byId.github, 'https://github.com/search?q=MCP%20%EC%84%9C%EB%B2%84&type=repositories&s=stars&o=desc');
   assert.equal(byId.google, 'https://www.google.com/search?q=MCP%20%EC%84%9C%EB%B2%84');
   assert.equal(byId.naver, 'https://search.naver.com/search.naver?query=MCP%20%EC%84%9C%EB%B2%84');
@@ -500,13 +474,15 @@ test('outsideLinks: 검색어를 넣은 바깥 검색 주소를 만든다(유튜
 
 test('outsideLinks: 유튜브에는 "AI"를 붙여 찾고(API만 찾으면 동요가 먼저 나온다), 이미 AI가 있으면 붙이지 않는다', () => {
   const youtubeQuery = (query) => outsideLinks(query).find((link) => link.id === 'youtube').query;
-  assert.equal(youtubeQuery('API'), 'AI API');
-  assert.equal(youtubeQuery('토큰'), 'AI 토큰');
-  assert.equal(youtubeQuery('AI 에이전트'), 'AI 에이전트');
-  assert.equal(youtubeQuery('생성형 ai'), '생성형 ai');
-  assert.equal(youtubeQuery('AI가 하는 일'), 'AI가 하는 일');
-  assert.equal(youtubeQuery('인공지능 역사'), '인공지능 역사');
-  assert.equal(youtubeQuery('training'), 'AI training'); // 낱말 속의 ai는 AI가 아니다
+  assert.equal(youtubeQuery('AI 한국어 강의'), 'AI 한국어 강의');
+  assert.equal(youtubeQuery('CLI'), 'AI CLI 한국어');
+  assert.equal(youtubeQuery('API'), 'AI API 한국어');
+  assert.equal(youtubeQuery('토큰'), 'AI 토큰 한국어');
+  assert.equal(youtubeQuery('AI 에이전트'), 'AI 에이전트 한국어');
+  assert.equal(youtubeQuery('생성형 ai'), '생성형 ai 한국어');
+  assert.equal(youtubeQuery('AI가 하는 일'), 'AI가 하는 일 한국어');
+  assert.equal(youtubeQuery('인공지능 역사'), '인공지능 역사 한국어');
+  assert.equal(youtubeQuery('training'), 'AI training 한국어'); // 낱말 속의 ai는 AI가 아니다
   assert.equal(outsideLinks('API').find((link) => link.id === 'github').query, 'API');
 });
 
@@ -542,7 +518,7 @@ test('checkEdition: 화면을 그리는 데 꼭 필요한 부분이 빠졌으면
 
 // ---------- showsEdition, guessLang ----------
 
-test('showsEdition: 기초 과정 목록과 각 장은 받아 온 판과 무관한 화면이다(새 판이 와도 다시 그릴 필요가 없다)', () => {
+test('showsEdition: 단계별 과정 목록과 각 장은 받아 온 판과 무관한 화면이다(새 판이 와도 다시 그릴 필요가 없다)', () => {
   assert.equal(showsEdition(parseRoute('#/study/ch3')), false);
   assert.equal(showsEdition(parseRoute('#/study/course')), false);
   for (const hash of ['', '#/kr', '#/world', '#/trends', '#/trends/lineup', '#/study', '#/search?q=API', '#/about']) {
@@ -612,7 +588,7 @@ test('search: 오늘의 개념과 지난 개념도 찾는다', () => {
   assert.equal(groupOf(search(index, 'agent'), 'concept').items[0].item.date, '2026-12-24');
 });
 
-test('search: 묶음의 순서는 용어, 상식, 개념, 기초 과정, 국내, 해외, 트렌드, 라인업이다', () => {
+test('search: 묶음의 순서는 용어, 개념, 단계별 과정, 국내, 해외, 트렌드이다', () => {
   const index = buildSearchIndex({
     sets: SETS,
     chapters: [{ id: 'ch1', title: '명령을 내리는 법', summary: '명령.', sections: [] }],
@@ -624,7 +600,7 @@ test('search: 묶음의 순서는 용어, 상식, 개념, 기초 과정, 국내,
       trends: { sections: [{ id: 'new', items: [{ id: 'q/명령', name: 'q/명령', description: '명령', url: 'https://github.com/q/x' }] }] },
     },
   });
-  assert.deepEqual(search(index, '명령').groups.map((group) => group.kind), ['term', 'fact', 'concept', 'chapter', 'kr', 'world', 'trend', 'lineup']);
+  assert.deepEqual(search(index, '명령').groups.map((group) => group.kind), ['term', 'concept', 'chapter', 'kr', 'world', 'trend']);
 });
 
 // ---------- 검토에서 나온 것들 ----------
@@ -638,9 +614,9 @@ test('parseRoute: 주소로 들어온 검색어는 검색창과 같은 길이(60
 
 test('search: 영문으로 시작해 한글이 붙은 검색어도 낱말의 첫머리에서만 찾는다("AI의"가 "OpenAI의"에 걸리지 않는다)', () => {
   const index = buildSearchIndex({
-    lineup: [
-      { repo: 'o/whisper', name: 'Whisper', year: 2022, summary: 'OpenAI의 음성 인식 모델.', use: '받아쓰기.' },
-      { repo: 'p/q', name: 'Tool', year: 2023, summary: '요즘 AI의 힘을 보여 준다. API는 쉽다.', use: '써 본다.' },
+    chapters: [
+      { id: 'ch1', title: 'Whisper', summary: 'OpenAI의 음성 인식 모델.' },
+      { id: 'ch2', title: 'Tool', summary: '요즘 AI의 힘을 보여 준다. API는 쉽다.' },
     ],
   });
   const names = (query) => search(index, query).groups.flatMap((group) => group.items.map((entry) => entry.title));
@@ -660,7 +636,6 @@ test('screenFor: 받아 온 판이 없어도(받는 중이든 받지 못했든) 
     assert.equal(screenFor(parseRoute('#/study'), data), 'study');
     assert.equal(screenFor(parseRoute('#/study/course'), data), 'study');
     assert.equal(screenFor(parseRoute('#/study/ch3'), data), 'chapter');
-    assert.equal(screenFor(parseRoute('#/trends/lineup'), data), 'lineup');
     assert.equal(screenFor(parseRoute('#/about'), data), 'about');
     assert.equal(screenFor(parseRoute('#/search?q=API'), data), 'search');
   }
@@ -669,8 +644,7 @@ test('screenFor: 받아 온 판이 없어도(받는 중이든 받지 못했든) 
 test('screenFor: 판이 있어야 하는 화면은 받는 중이면 자리 표시를, 받지 못했으면 오류 안내를 보인다', () => {
   for (const hash of ['', '#/kr', '#/world', '#/trends']) assert.equal(screenFor(parseRoute(hash), NO_EDITION[0]), 'loading', hash);
   for (const hash of ['', '#/kr', '#/world']) assert.equal(screenFor(parseRoute(hash), NO_EDITION[1]), 'error', hash);
-  // 트렌드 탭은 오류 안내와 함께 "꾸준히 쓰는 것"으로 가는 길을 남긴다
-  assert.equal(screenFor(parseRoute('#/trends'), NO_EDITION[1]), 'trends-error');
+  assert.equal(screenFor(parseRoute('#/trends'), NO_EDITION[1]), 'error');
 });
 
 test('screenFor: 판을 받았으면 탭대로 보인다(이미 보여 주던 판이 있으면 다시 받는 중에도 그대로)', () => {
@@ -678,7 +652,6 @@ test('screenFor: 판을 받았으면 탭대로 보인다(이미 보여 주던 �
     assert.equal(screenFor(parseRoute('#/kr'), data), 'news');
     assert.equal(screenFor(parseRoute('#/world'), data), 'news');
     assert.equal(screenFor(parseRoute('#/trends'), data), 'trends');
-    assert.equal(screenFor(parseRoute('#/trends/lineup'), data), 'lineup');
     assert.equal(screenFor(parseRoute('#/study'), data), 'study');
   }
 });

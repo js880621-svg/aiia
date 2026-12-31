@@ -1,12 +1,12 @@
 // 화면을 그리는 부분. 계산은 view.js, 그림 규칙은 picture.js, 기기에 남기는 기록은 store.js,
-// 고정 학습 내용은 curriculum.js·basics.js·lineup.js에 있다.
+// 고정 학습 내용은 curriculum.js·basics.js에 있다.
 //
 // 수집한 글(제목, 발췌, AI 요약)은 모두 "글자"로만 넣는다(textContent / append).
 // HTML로 해석해 넣지 않으므로 글 속에 태그가 섞여 있어도 실행되지 않는다.
 import { BASIC_SETS } from './basics.js';
-import { CHAPTERS } from './curriculum.js';
+import { CHAPTERS, LEVELS } from './curriculum.js';
 import { ICONS, ICON_NAMES } from './icons.js';
-import { LINEUP } from './lineup.js';
+import { FIRST_WEEK, fridayOf, isIssueDate, trendPeriod, weekNumber } from './weekly.js';
 import { checkPicture, describePicture } from './picture.js';
 import { createRetry } from './retry.js';
 import { loadDone, markReloaded, pickStorage, reloadedRecently, saveResume, takeResume, toggleDone } from './store.js';
@@ -19,7 +19,6 @@ import {
   editionLabel,
   freshness,
   guessLang,
-  lineupByYear,
   modelLabel,
   newsCard,
   outsideLinks,
@@ -38,7 +37,7 @@ const RELOAD_AFTER = 15 * 60 * 1000; // 앱으로 돌아왔을 때 이만큼 지
 const RELOAD_GAP = 60 * 1000; // 화면을 스스로 새로 읽은 뒤 이만큼 지나기 전에는 다시 스스로 새로 읽지 않는다
 const SAVED_MARK = 'X-AIIA-Saved'; // 서비스 워커(sw.js)가 저장해 둔 판으로 답할 때 붙이는 표시
 const TAB_TITLES = { kr: '국내 뉴스', world: '해외 뉴스', trends: '트렌드', study: '학습', search: '검색', about: '소개' };
-const BASIC_DAYS = dailyBasics(BASIC_SETS); // 기초 상식·용어를 하루치로 나눈 것. 날마다 하나씩 차례로 나온다
+const BASIC_DAYS = dailyBasics(BASIC_SETS); // 기초 용어를 하루치로 나눈 것. 날마다 하나씩 차례로 나온다
 
 const main = document.getElementById('main');
 const editionEl = document.getElementById('edition');
@@ -68,7 +67,6 @@ function rebuildIndex() {
   state.index = buildSearchIndex({
     sets: BASIC_SETS,
     chapters: CHAPTERS,
-    lineup: LINEUP,
     concepts: allConcepts(state.latest, state.concepts),
     latest: state.latest,
   });
@@ -121,7 +119,8 @@ function externalLink(url, props, ...children) {
 
 const labeled = (label, text) => [h('span', { class: 'label', text: label }), text];
 const classes = (...names) => names.filter(Boolean).join(' ');
-const chapterNumber = (id) => CHAPTERS.findIndex((chapter) => chapter.id === id) + 1;
+const courseLink = (level) => `#/study/course/${level.id}`;
+const chapterLevel = (chapter) => LEVELS.find((level) => level.chapters.includes(chapter));
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const todayInKorea = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -130,7 +129,7 @@ function shortDate(dateStr) {
   return `${month}월 ${day}일`;
 }
 
-/** 탭 안에서 화면을 고르는 두 칸짜리 선택 막대. */
+/** 탭 안에서 화면을 고르는 선택 막대. */
 function segments(label, options, currentHref) {
   return h(
     'nav',
@@ -462,82 +461,109 @@ function repoArticle(repo, rank) {
   });
 }
 
-function lineupEntry(entry) {
-  return card({
-    head: [
-      h('h4', { class: 'repo-title' }, externalLink(entry.url, {}, entry.name)),
-      h('p', { class: 'meta' }, h('span', { text: entry.kind }), entry.starsText && h('span', { text: entry.starsText })),
-    ],
-    picture: entry.picture,
-    text: [h('p', { class: 'body', text: entry.summary }), h('p', { class: 'callout' }, labeled('이럴 때', entry.use))],
-  });
-}
-
-const trendsSwitcher = (sub) =>
-  segments(
-    '트렌드 종류',
-    [
-      ['#/trends', '요즘 뜨는 것'],
-      ['#/trends/lineup', '꾸준히 쓰는 것'],
-    ],
-    sub === 'lineup' ? '#/trends/lineup' : '#/trends',
-  );
-
-// 라인업은 앱에 들어 있는 고정 내용이라 오늘 판이 없어도(오프라인 첫 방문) 보여 줄 수 있다. 별 수만 오늘 판에서 온다.
-function lineupView() {
-  const groups = lineupByYear(LINEUP, state.latest?.trends?.lineupStars);
-  const hasStars = groups.some((group) => group.items.some((item) => item.starsText));
-  return h(
-    'section',
-    { class: 'view' },
-    h('h2', { class: 'sr-only', text: '트렌드: 꾸준히 쓰는 것' }),
-    trendsSwitcher('lineup'),
-    h('p', {
-      class: 'lede',
-      text: `GitHub에 공개된 AI 도구 가운데 예전부터 지금까지 많은 사람이 써 온 것을 골라(2026년 12월 기준), 처음 공개된 해 순서로 놓았습니다. ChatGPT처럼 GitHub에 올라와 있지 않은 서비스는 여기에 없습니다.${hasStars ? ' 별 수는 이 판을 만들 때 GitHub에서 받은 값입니다.' : ''}`,
-    }),
-    h(
-      'ol',
-      { class: 'timeline' },
-      groups.map((group) =>
-        h(
-          'li',
-          { class: 'timeline-year' },
-          h('h3', { class: 'year', text: `${group.year}년` }),
-          h('ul', { class: 'plain-list' }, group.items.map((entry) => h('li', {}, lineupEntry(entry)))),
-        ),
-      ),
+function trendSections(sections) {
+  if (!sections.length) return emptyNote('이번 주에는 소개할 저장소가 없습니다.');
+  return sections.map((section) =>
+    h('section', { class: 'group' },
+      h('h3', { class: 'group-title', text: section.label }),
+      h('ol', { class: 'plain-list' }, section.items.map((repo, index) => h('li', {}, repoArticle(repo, index + 1)))),
     ),
   );
 }
 
-// 판을 받지 못했을 때의 트렌드 탭. "꾸준히 쓰는 것"은 판 없이도 볼 수 있으므로 그리로 가는 길은 남겨 둔다.
-function trendsUnavailable() {
-  return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '트렌드: 요즘 뜨는 것' }), trendsSwitcher(null), errorNotice());
+function monthPicker(weeks, selected) {
+  const months = [...new Set(weeks.map((week) => week.slice(0, 7)))];
+  const years = [...new Set(months.map((month) => month.slice(0, 4)))];
+  const year = selected?.slice(0, 4) ?? years.at(-1) ?? FIRST_WEEK.slice(0, 4);
+  const yearLink = (step, arrow) => {
+    const target = years[years.indexOf(year) + step];
+    if (!target) return null;
+    const month = months.filter((key) => key.startsWith(target)).at(-1);
+    return h('a', { href: `#/trends/${month}`, 'aria-label': `${target}년 보기` }, icon(arrow));
+  };
+  return h(
+    'nav', { class: 'archive-nav', 'aria-label': '트렌드 월별 모아보기' },
+    h('div', { class: 'archive-top' },
+      h('h2', { text: '주간 트렌드' }),
+      h('div', { class: 'archive-year' }, yearLink(-1, 'left'), `${year}년`, yearLink(1, 'right')),
+      h('a', { class: 'latest-week', href: '#/trends', 'aria-current': !selected ? 'page' : null, text: '최신호' }),
+    ),
+    h('div', { class: 'months' }, Array.from({ length: 12 }, (_, index) => {
+      const text = `${index + 1}월`;
+      const key = `${year}-${String(index + 1).padStart(2, '0')}`;
+      return months.includes(key)
+        ? h('a', { href: `#/trends/${key}`, text, 'aria-current': selected === key ? 'page' : null })
+        : h('span', { text, 'aria-disabled': true });
+    })),
+  );
 }
 
-function trendsView() {
-  const { latest } = state;
-  const sections = latest.trends.sections;
-  return h(
-    'section',
-    { class: 'view' },
-    h('h2', { class: 'sr-only', text: '트렌드: 요즘 뜨는 것' }),
-    trendsSwitcher(null),
-    h('p', {
-      class: 'lede',
-      text: 'GitHub에 최근 공개되어 별을 빠르게 모으고 있는 저장소입니다. 별이 많다고 품질이 보증되지는 않습니다.',
-    }),
-    sections.length > 0
-      ? sections.map((section) =>
-          h(
-            'section',
-            { class: 'group' },
-            h('h3', { class: 'group-title', text: section.label }),
-            h('ol', { class: 'plain-list' }, section.items.map((repo, index) => h('li', {}, repoArticle(repo, index + 1)))),
+function periodLabel(week) {
+  const { start, last } = trendPeriod(week);
+  return `${shortDate(start)} ~ ${shortDate(last)} 공개`;
+}
+
+// 월을 열었을 때만 그달의 주간 파일을 받는다. 요청이 늦게 끝나도 다른 달의 화면은 건드리지 않는다.
+function archivedWeek(week, current) {
+  const row = h('li');
+  async function load() {
+    row.replaceChildren(h('p', { class: 'empty', role: 'status', text: `${shortDate(week)} 트렌드를 불러오는 중입니다.` }));
+    try {
+      const issue = week === current.week ? current : (await fetchJson(`./data/trends/${week}.json`)).data;
+      if (issue.week !== week || !Array.isArray(issue.sections)) throw new Error('주간 트렌드의 날짜나 목록이 맞지 않습니다.');
+      const names = issue.sections.flatMap((section) => section.items.map((item) => item.name.split('/').at(-1)));
+      row.replaceChildren(
+        h('details', { class: 'week' },
+          h('summary', {},
+            h('span', { class: 'week-title' }, `${weekNumber(week)}주차`, h('time', { datetime: week, text: shortDate(week) })),
+            h('span', { class: 'week-names', text: names.join(' · ') || '선정된 저장소 없음' }),
+            icon('right'),
           ),
-        )
-      : emptyNote('오늘은 모은 저장소가 없습니다.'),
+          h('p', { class: 'lede', text: periodLabel(week) }),
+          trendSections(issue.sections),
+        ),
+      );
+    } catch {
+      row.replaceChildren(h('p', { class: 'empty' }, `${shortDate(week)} 트렌드를 불러오지 못했습니다. `,
+        h('button', { type: 'button', class: 'text-button', onclick: load }, '다시 시도')));
+    }
+  }
+  load();
+  return row;
+}
+
+function trendsView(month) {
+  const { latest } = state;
+  const { trends } = latest;
+  const weeks = Array.isArray(trends.weeks) ? [...new Set(trends.weeks.filter(isIssueDate))].sort() : [];
+  const picker = monthPicker(weeks, month);
+  if (month) {
+    const issues = weeks.filter((week) => week.startsWith(month));
+    const [year, number] = month.split('-');
+    return h('section', { class: 'view' }, picker,
+      h('h3', { class: 'group-title archive-title', text: `${year}년 ${Number(number)}월 모아보기 · ${issues.length}주` }),
+      issues.length
+        ? h('ol', { class: 'plain-list' }, issues.map((week) => archivedWeek(week, trends)))
+        : emptyNote('아직 이달에 발행한 트렌드가 없습니다.'),
+    );
+  }
+  // 전환일 전의 일간 판도 읽을 수 있지만 주간 보관 기록에는 넣지 않는다.
+  const weekly = isIssueDate(trends.week);
+  const heading = weekly
+    ? `${shortDate(trends.week)} · ${weekNumber(trends.week)}주차`
+    : `${shortDate(trends.date ?? latest.date)} 트렌드`;
+  const schedule = weekly
+    ? `${periodLabel(trends.week)} · 매주 금요일 업데이트`
+    : '2027년 1월 1일부터 매주 금요일에 새 목록을 발행합니다. 지난 목록은 위에서 월별로 볼 수 있습니다.';
+  return h('section', { class: 'view' }, picker,
+    h('div', { class: 'issue-intro' },
+      h('h3', { text: heading }),
+      h('p', { text: schedule }),
+    ),
+    trends.week !== fridayOf(latest.date) && latest.date >= FIRST_WEEK &&
+      h('p', { class: 'lede', text: '이번 주 목록을 아직 받지 못해 지난 트렌드를 보여 드립니다.' }),
+    trendSections(trends.sections),
+    h('p', { class: 'info-note', text: 'GitHub에서 공개 후 하루 평균 별 수가 빠르게 늘어난 순으로 골랐습니다. 별 수는 발행 당시 기준입니다.' }),
     infoPanel(latest),
   );
 }
@@ -601,7 +627,7 @@ function quizBlock(quiz) {
   );
 }
 
-// ---------------------------------------------------------------- 학습: 기초 상식·용어, 오늘의 개념
+// ---------------------------------------------------------------- 학습: 기초 용어, 오늘의 개념
 
 function termCard(term) {
   const sub = [term.full, term.reading].filter(Boolean).join(' · ');
@@ -616,28 +642,11 @@ function termCard(term) {
   });
 }
 
-function factCard(fact, number = null) {
-  return card({
-    rank: number && String(number),
-    head: h('h4', { class: 'basic-title is-fact', text: fact.title }),
-    picture: fact.picture,
-    text: h('p', { class: 'body', text: fact.explain }),
-  });
-}
-
 function conceptDetail(concept) {
-  const related = CHAPTERS.find((chapter) => chapter.id === concept.chapter);
   return [
     (concept.body ?? []).map((paragraph) => h('p', { class: 'body', text: paragraph })),
     concept.analogy && h('p', { class: 'callout' }, labeled('비유', concept.analogy)),
     concept.quiz && h('div', { class: 'quiz-wrap' }, h('p', { class: 'kicker', text: '확인 문제' }), quizBlock(concept.quiz)),
-    related &&
-      h(
-        'a',
-        { class: 'row-link', href: `#/study/${related.id}` },
-        h('span', {}, labeled('관련 장', `${chapterNumber(related.id)}. ${related.title}`)),
-        icon('right'),
-      ),
   ];
 }
 
@@ -688,16 +697,19 @@ function conceptPending() {
   return h(
     'div',
     { class: 'empty' },
-    h('p', { text: '오늘의 개념을 불러오지 못했습니다. 위의 기초 상식과 용어는 인터넷 없이도 볼 수 있습니다.' }),
+    h('p', { text: '오늘의 개념을 불러오지 못했습니다. 위의 기초 용어는 인터넷 없이도 볼 수 있습니다.' }),
     h('button', { type: 'button', class: 'text-button', onclick: reload }, '다시 시도'),
   );
 }
 
-function chapterList() {
-  const progress = studyProgress(CHAPTERS, state.done);
+function chapterList(level) {
+  const { chapters } = level;
+  const chapterNumber = (chapter) => chapters.indexOf(chapter) + 1;
+  const progress = studyProgress(chapters, state.done);
+  const nextLevel = LEVELS[LEVELS.indexOf(level) + 1];
   const doneSet = new Set(state.done);
   const groups = [];
-  for (const chapter of CHAPTERS) {
+  for (const chapter of chapters) {
     const last = groups.at(-1);
     if (last && last.part === chapter.part) last.chapters.push(chapter);
     else groups.push({ part: chapter.part, chapters: [chapter] });
@@ -706,11 +718,11 @@ function chapterList() {
   return h(
     'section',
     { class: 'group' },
-    h('h3', { class: 'group-title', text: '기초 과정 10장' }),
+    h('h3', { class: 'group-title', text: `${level.name} 과정` }),
     h(
       'div',
       { class: 'progress' },
-      h('progress', { max: progress.total, value: progress.done, 'aria-label': '기초 과정 진도' }),
+      h('progress', { max: progress.total, value: progress.done, 'aria-label': `${level.name} 과정 진도` }),
       h('span', { text: `${progress.total}장 중 ${progress.done}장 읽음` }),
     ),
     progress.next &&
@@ -720,10 +732,13 @@ function chapterList() {
         h(
           'span',
           {},
-          labeled(progress.done === 0 ? '시작하기' : '이어서 읽기', `${chapterNumber(progress.next.id)}. ${progress.next.title}`),
+          labeled(progress.done === 0 ? '시작하기' : '이어서 읽기', `${chapterNumber(progress.next)}. ${progress.next.title}`),
         ),
         icon('right'),
       ),
+    !progress.next && nextLevel &&
+      h('a', { class: 'row-link is-primary', href: courseLink(nextLevel) }, '다음 단계 · ' + nextLevel.name + ' 과정', icon('right')),
+    !progress.next && !nextLevel && h('p', { class: 'lede', text: '고급 과정을 모두 읽었습니다.' }),
     groups.map((group) => [
       h('h4', { class: 'part-title', text: group.part }),
       h(
@@ -737,7 +752,7 @@ function chapterList() {
             h(
               'a',
               { class: 'chapter-row', href: `#/study/${chapter.id}` },
-              h('span', { class: 'chapter-num', 'aria-hidden': 'true', text: String(chapterNumber(chapter.id)) }),
+              h('span', { class: 'chapter-num', 'aria-hidden': 'true', text: String(chapterNumber(chapter)) }),
               h(
                 'span',
                 { class: 'chapter-text' },
@@ -755,24 +770,29 @@ function chapterList() {
   );
 }
 
-function studyView(sub) {
+function studyView(sub, levelId) {
   const switcher = segments(
     '학습 종류',
     [
       ['#/study', '오늘의 학습'],
-      ['#/study/course', '기초 과정'],
+      ['#/study/course', '단계별 과정'],
     ],
     sub === 'course' ? '#/study/course' : '#/study',
   );
 
   if (sub === 'course') {
-    return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '학습: 기초 과정' }), switcher, chapterList());
+    // 단계 선택은 자유롭게, 기본 주소로 들어오면 아직 읽지 않은 첫 단계에서 이어 본다.
+    const level = LEVELS.find((item) => item.id === levelId)
+      ?? LEVELS.find((item) => studyProgress(item.chapters, state.done).next)
+      ?? LEVELS.at(-1);
+    const levels = segments('학습 단계', LEVELS.map((item) => [courseLink(item), item.name]), courseLink(level));
+    return h('section', { class: 'view' }, h('h2', { class: 'sr-only', text: '단계별 과정' }), switcher, levels, chapterList(level));
   }
 
-  // 기초 상식·용어는 앱에 들어 있으므로 받아 온 판의 날짜가 아니라 오늘 날짜로 고른다(판이 늦어도 날마다 넘어간다).
+  // 저장된 판의 날짜에 관계없이 한국 날짜를 기준으로 매일 바꾼다.
   const basics = pickBasics(BASIC_DAYS, todayInKorea());
   // 한 바퀴의 마지막 날에는 남은 것만 나온다. "하루 3개씩"이라고만 적으면 빠진 것처럼 보이므로 그날은 알려 준다.
-  const leftover = basics.facts.length < BASICS_PER_DAY ? ` 오늘은 마지막 날이라 남은 ${basics.facts.length}개씩만 나옵니다.` : '';
+  const leftover = basics.terms.length < BASICS_PER_DAY ? ` 오늘은 마지막 날이라 남은 ${basics.terms.length}개만 나옵니다.` : '';
   return h(
     'section',
     { class: 'view' },
@@ -781,14 +801,8 @@ function studyView(sub) {
     h('p', { class: 'theme' }, labeled('오늘의 주제', basics.themes.join(' · '))),
     h('p', {
       class: 'theme-note',
-      text: `기초 상식과 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.${leftover}`,
+      text: `기초 용어를 하루 ${BASICS_PER_DAY}개씩 차례로 봅니다. ${BASIC_DAYS.length}일 가운데 ${BASIC_DAYS.indexOf(basics) + 1}일째이고, 끝까지 가면 처음부터 다시 봅니다.${leftover}`,
     }),
-    h(
-      'section',
-      { class: 'group' },
-      h('h3', { class: 'group-title', text: `AI 기초 상식 ${basics.facts.length}` }),
-      h('ol', { class: 'plain-list' }, basics.facts.map((fact, index) => h('li', {}, factCard(fact, index + 1)))),
-    ),
     h(
       'section',
       { class: 'group' },
@@ -802,12 +816,15 @@ function studyView(sub) {
 
 function chapterView(id) {
   const index = CHAPTERS.findIndex((chapter) => chapter.id === id);
-  const back = h('a', { class: 'back-link', href: '#/study/course' }, icon('left'), '기초 과정');
+  const chapter = CHAPTERS[index];
+  const level = chapterLevel(chapter);
+  const back = h('a', { class: 'back-link', href: level ? courseLink(level) : '#/study/course' }, icon('left'), level ? level.name + ' 과정' : '단계별 과정');
   if (index === -1) {
     return h('section', { class: 'view' }, back, h('div', { class: 'notice' }, h('h2', { text: '없는 장입니다' }), h('p', { text: '목록으로 돌아가 다시 골라 주세요.' })));
   }
-  const chapter = CHAPTERS[index];
+  const number = level.chapters.indexOf(chapter) + 1;
   const next = CHAPTERS[index + 1];
+  const nextLevel = chapterLevel(next);
 
   const doneButton = h('button', { type: 'button', class: 'button done-button' });
   const paintDone = () => {
@@ -825,7 +842,7 @@ function chapterView(id) {
     'article',
     { class: 'view chapter' },
     back,
-    h('p', { class: 'kicker', text: `${index + 1}장 · ${chapter.part} · 읽는 데 ${chapter.minutes}분` }),
+    h('p', { class: 'kicker', text: `${level.name} ${number}장 · ${chapter.part} · 읽는 데 ${chapter.minutes}분` }),
     h('h2', { class: 'chapter-heading', text: chapter.title }),
     h('p', { class: 'concept-line', text: chapter.summary }),
     chapter.sections.map((section) =>
@@ -843,8 +860,8 @@ function chapterView(id) {
       { class: 'chapter-actions' },
       doneButton,
       next
-        ? h('a', { class: 'row-link', href: `#/study/${next.id}` }, h('span', {}, labeled('다음 장', `${index + 2}. ${next.title}`)), icon('right'))
-        : h('a', { class: 'row-link', href: '#/study/course' }, h('span', {}, labeled('마지막 장입니다', '목록으로 돌아가기')), icon('right')),
+        ? h('a', { class: 'row-link', href: `#/study/${next.id}` }, h('span', {}, labeled(nextLevel === level ? '다음 장' : `다음 단계 · ${nextLevel.name}`, next.title)), icon('right'))
+        : h('a', { class: 'row-link', href: courseLink(level) }, h('span', {}, labeled('마지막 장입니다', '목록으로 돌아가기')), icon('right')),
     ),
   );
 }
@@ -865,10 +882,10 @@ function resultLink(entry) {
   );
 }
 
-/** 검색 결과 한 묶음의 목록. 용어·상식·개념은 내용을 바로 보여 주고, 나머지는 그 화면이나 원문으로 가는 링크다. */
+/** 검색 결과 한 묶음의 목록. 용어와 개념은 내용을 바로 보여 주고, 나머지는 그 화면이나 원문으로 가는 링크다. */
 function resultList(group) {
-  const show = { term: (entry) => termCard(entry.item), fact: (entry) => factCard(entry.item), concept: (entry) => conceptItem(entry.item) }[group.kind];
-  const inline = group.kind === 'term' || group.kind === 'fact';
+  const show = { term: (entry) => termCard(entry.item), concept: (entry) => conceptItem(entry.item) }[group.kind];
+  const inline = group.kind === 'term';
   return h(inline ? 'ol' : 'ul', { class: 'plain-list' }, group.items.map((entry) => h('li', {}, show ? show(entry) : resultLink(entry))));
 }
 
@@ -878,7 +895,7 @@ function searchView(query) {
       'section',
       { class: 'view' },
       h('h2', { class: 'view-heading', text: '검색' }),
-      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. 기초 용어와 상식, 오늘의 개념과 지난 개념, 기초 과정, 오늘의 뉴스, 트렌드에서 찾습니다.' }),
+      h('p', { class: 'lede', text: '위 검색창에 궁금한 말을 넣어 보세요. 기초 용어, 오늘의 개념과 지난 개념, 단계별 과정, 오늘의 뉴스, 주간 트렌드에서 찾습니다.' }),
       h('p', { class: 'chips' }, ['GUI', 'CLI', 'API', 'MCP', '토큰', '에이전트'].map((word) => h('a', { class: 'chip', href: searchHash(word), text: word }))),
     );
   }
@@ -918,7 +935,7 @@ function searchView(query) {
         { class: 'plain-list' },
         outsideLinks(query).map((link) => h('li', {}, resultLink({ title: link.label, sub: `"${link.query}"`, url: link.url }))),
       ),
-      h('p', { class: 'info-note', text: '바깥 사이트는 새 탭에서 열립니다. 유튜브의 인기순(조회수 반영)과 GitHub의 별 순 정렬은 각 사이트의 기능입니다.' }),
+      h('p', { class: 'info-note', text: '유튜브는 한국어 검색어를 더해 국내 영상 위주로 찾습니다. 다른 언어의 영상도 나올 수 있습니다.' }),
     ),
   );
 }
@@ -934,8 +951,8 @@ function aboutView() {
   const tabs = [
     ['국내 뉴스', '지금 한국에서 AI가 어떻게 쓰이고 어떤 영향을 주는지'],
     ['해외 뉴스', '세계의 새 모델, 제품, 연구, 정책'],
-    ['트렌드', '요즘 뜨는 저장소와, 예전부터 꾸준히 쓰이는 도구'],
-    ['학습', `날마다 기초 상식 ${BASICS_PER_DAY}개와 용어 ${BASICS_PER_DAY}개(${BASIC_DAYS.length}일이면 한 바퀴를 돕니다), 오늘의 개념, 기초 과정 ${CHAPTERS.length}장`],
+    ['트렌드', '지난 한 주에 공개된 AI 프로젝트와 도구를 금요일마다 소개합니다. 지난 주간 목록은 월별로 모아 봅니다.'],
+    ['학습', `기초 용어 하루 최대 ${BASICS_PER_DAY}개, 오늘의 개념과 퀴즈, 기초부터 고급까지 ${CHAPTERS.length}장의 단계별 과정`],
   ];
   return h(
     'article',
@@ -959,7 +976,7 @@ function aboutView() {
       { class: 'chapter-section' },
       h('h3', { text: '무엇을 볼 수 있나' }),
       h('dl', { class: 'letters' }, tabs.map(([name, meaning]) => [h('dt', { text: name }), h('dd', { text: meaning })])),
-      h('p', { class: 'body', text: '내용은 하루에 한 번, 새벽에 자동으로 새로 만들어집니다. 최신 뉴스부터 트렌드, 실전 학습까지 담은 나만의 AI 지식 플랫폼입니다.' }),
+      h('p', { class: 'body', text: '뉴스와 오늘의 개념은 매일 아침, 트렌드는 매주 금요일에 갱신합니다.' }),
     ),
     state.latest && infoPanel(state.latest),
     h('p', { class: 'info-note' }, '아이콘은 Lucide의 것을 씁니다. ', h('a', { href: './licenses/lucide.txt', target: '_blank', rel: 'noopener noreferrer', text: '라이선스 보기' })),
@@ -974,12 +991,10 @@ let renderedDay = null; // 화면을 마지막으로 그린 날(한국 날짜). 
 // 화면을 새로 읽기 전에 보던 화면과 자리({ key, y }). 같은 화면이 다 그려지면 그 자리로 돌아가고 잊는다.
 let resume = takeResume(session);
 
-const routeKey = (route) => [route.tab, route.sub, route.chapter, route.query].filter(Boolean).join('/');
+const routeKey = (route) => [route.tab, route.sub, route.level, route.chapter, route.query].filter(Boolean).join('/');
 const isStudyHome = (route) => route.tab === 'study' && !route.sub && !route.chapter;
 
-// 어느 화면을 그릴지는 view.js의 screenFor가 정한다. 소개·검색·학습·라인업은 받아 온 판이 없어도 그린다:
-// 기초 과정과 각 장은 판과 아예 무관하고(showsEdition이 false: 판을 받은 뒤에 다시 그리지 않는다), 오늘의 학습과 라인업은
-// 앱에 든 내용을 먼저 보여 준 뒤 판이 오면 오늘의 개념과 별 수를 채운다.
+// 단계별 과정과 각 장은 오프라인에서도 열리고 새 판을 받아도 다시 그리지 않는다.
 function buildView(route) {
   switch (screenFor(route, { loading: state.loading, hasEdition: Boolean(state.latest) })) {
     case 'about':
@@ -989,17 +1004,13 @@ function buildView(route) {
     case 'chapter':
       return chapterView(route.chapter);
     case 'study':
-      return studyView(route.sub);
-    case 'lineup':
-      return lineupView();
+      return studyView(route.sub, route.level);
     case 'loading':
       return skeleton();
-    case 'trends-error':
-      return trendsUnavailable();
     case 'error':
       return errorNotice();
     case 'trends':
-      return trendsView();
+      return trendsView(route.sub);
     default:
       return newsView(route.tab);
   }
@@ -1049,7 +1060,7 @@ function render() {
 }
 
 /**
- * 판을 새로 받은 뒤 화면을 고친다. 판과 무관한 화면(기초 과정, 각 장)은 머리글만 고치고 그대로 둔다:
+ * 판을 새로 받은 뒤 화면을 고친다. 판과 무관한 화면(단계별 과정, 각 장)은 머리글만 고치고 그대로 둔다:
  * 다시 그리면 풀고 있던 퀴즈가 지워진다.
  */
 function renderAfterLoad() {
@@ -1066,7 +1077,7 @@ async function reload() {
 }
 
 // 받아 온 새 판을 그린다. 다른 판의 "같은 자리"는 뜻이 없으므로 처음부터 보여 준다.
-// 판과 무관한 화면(기초 과정, 각 장)은 머리글만 고치고 자리도 그대로 둔다.
+// 판과 무관한 화면(단계별 과정, 각 장)은 머리글만 고치고 자리도 그대로 둔다.
 function drawNewEdition() {
   editionWaiting = false;
   renderAfterLoad();

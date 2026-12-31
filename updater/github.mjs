@@ -2,6 +2,8 @@
 // GitHub에는 공식 트렌딩 API가 없어서, 최근에 만들어진 저장소를 별 개수로 찾고
 // "공개 후 하루 평균 별 수"로 순위를 매긴다.
 import { stripHtml, truncate } from './feeds.mjs';
+import { fridayOf, trendPeriod } from '../app/src/weekly.js';
+import { kstDate } from './study.mjs';
 
 const DAY = 864e5;
 const MIN_STARS = 50;
@@ -18,14 +20,13 @@ const BLOCKLIST =
 const TOOL_PATTERN =
   /\bmcp\b|plug-?ins?\b|\bextensions?\b|claude[- ]code|agent[- ]skills?|\bskills?\b|\bcodex\b|cursor[- ]rules|\bsub-?agents?\b|\bhooks?\b/i;
 
-const isoDay = (date) => date.toISOString().slice(0, 10);
-
-/** 오늘 기준 검색어. 논리 연산자는 검색어 하나에 5개까지만 쓸 수 있다(GitHub 제한). */
+/** 날짜 범위 양 끝을 모두 포함한다. 직전 금요일 0시부터 목요일 마지막 초까지. */
 export function buildTrendQueries(now) {
-  const since = (days) => isoDay(new Date(now.getTime() - days * DAY));
+  const { start, last } = trendPeriod(fridayOf(kstDate(now)));
+  const range = `created:${start}T00:00:00+09:00..${last}T23:59:59+09:00`;
   return [
-    { id: 'general', q: `ai OR llm OR agent OR gpt OR claude created:>${since(14)}` },
-    { id: 'tools', q: `mcp OR "claude code" OR "agent skills" OR codex OR plugin created:>${since(30)}` },
+    { id: 'general', q: `ai OR llm OR agent OR gpt OR claude ${range}` },
+    { id: 'tools', q: `mcp OR "claude code" OR "agent skills" OR codex OR plugin ${range}` },
   ];
 }
 

@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { BASIC_SETS } from '../app/src/basics.js';
 import { CHAPTERS } from '../app/src/curriculum.js';
 import { ICON_NAMES } from '../app/src/icons.js';
-import { LINEUP } from '../app/src/lineup.js';
 import { parseRoute } from '../app/src/view.js';
 import { shellManifest, stampSw, stampedSw } from '../scripts/shell.mjs';
 
@@ -113,8 +112,8 @@ test('브랜드: AI Insight Academy와 "매일, AI를 읽다."가 첫 화면과 
   assert.match(manifest.name, /AI Insight Academy/);
   assert.match(manifest.description, /매일, AI를 읽다\./);
   assert.doesNotMatch(html + main + JSON.stringify(manifest), /공부/, '"공부" 대신 "학습"을 쓴다');
-  // 앱에 들어 있는 학습 내용(기초 상식·용어, 기초 과정, 라인업)에도 쓰지 않는다
-  for (const [name, content] of Object.entries({ BASIC_SETS, CHAPTERS, LINEUP })) {
+  // 앱에 들어 있는 학습 내용(기초 용어, 단계별 과정)에도 쓰지 않는다
+  for (const [name, content] of Object.entries({ BASIC_SETS, CHAPTERS })) {
     assert.doesNotMatch(JSON.stringify(content), /공부/, `${name}에 "공부"가 남아 있다`);
   }
 });
@@ -308,7 +307,9 @@ test('업데이트 작업: 키에 섞인 공백·줄바꿈을 떼어 낸 뒤에 
 
 test('업데이트 작업: 앞 판(직전 latest.json)을 읽어 넘긴다. 못 읽어도 판은 만든다', () => {
   const run = readFileSync(new URL('../updater/run.mjs', import.meta.url), 'utf8');
-  assert.match(run, /previous: await readPrevious\(path\.join\(dataDir, 'latest\.json'\)\)/);
+  assert.match(run, /const previous = await readPrevious\(path\.join\(dataDir, 'latest\.json'\)\)/);
+  assert.match(run, /openArchive\(dataDir, previous\?\.trends\)/);
+  assert.match(run, /buildEdition\(\{[^]*?\n    previous,/);
   const reader = run.slice(run.indexOf('async function readPrevious('), run.indexOf('// 쓰는 도중에 멈춰도'));
   assert.match(reader, /catch \{\s*return null;/, '앞 판이 없거나 깨져 있어도 업데이트를 멈추지 않는다');
 });
