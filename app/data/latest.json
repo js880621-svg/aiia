@@ -1,302 +1,305 @@
 {
   "schema": 1,
-  "date": "2026-12-31",
-  "generatedAt": "2026-12-30T20:54:26.693Z",
+  "date": "2027-01-01",
+  "generatedAt": "2026-12-31T20:51:39.114Z",
   "briefing": {
     "lines": [
-      "바이트댄스와 알리바바가 각각 상호작용이 가능한 가상 세계와 반복 편집에 강한 이미지 생성 모델을 선보였습니다.",
-      "AI 학습에 경쟁사의 모델을 활용한 의혹과 기업용 AI의 데이터 보관 정책 변경으로 데이터 이용 범위가 쟁점이 됐습니다.",
-      "AI 에이전트의 사용량이 빠르게 늘어나는 가운데 미국 캘리포니아주는 챗봇 대신 사람과 상담할 권리를 법으로 보장합니다."
+      "중국 앤트그룹과 샤오미가 각각 답변 생성 속도를 높인 시각언어모델과 낯선 환경에서도 작업하는 로봇 모델을 공개했습니다.",
+      "AI가 다른 모델의 내부 수치를 직접 수정해 성능을 복구하는 연구가 나오면서 AI를 개발하는 방식 자체에도 변화가 나타나고 있습니다.",
+      "미국 캘리포니아주는 생성 AI의 워터마크 의무를 확대했고, 주요 AI 코딩 도구의 개인정보 처리 방식에도 의문이 제기됐습니다."
     ],
     "by": "gpt-6.3-astra"
   },
   "news": [
     {
-      "id": "n12",
-      "title": "Bytedance launches SeedWorld, a \"programmable world model\" for creating interactive 4D worlds",
-      "titleKo": "바이트댄스, 직접 조작할 수 있는 가상 세계 생성 모델 ‘시드월드’ 공개",
-      "summaryKo": "바이트댄스가 물리 법칙과 장기 기억, 소리를 반영하는 월드 모델(가상 환경과 그 변화를 구현하는 AI) ‘시드월드’를 공개했습니다. 사용자는 마우스와 키보드, 음성 명령으로 카메라와 물체, 사건을 제어할 수 있습니다. 개발진은 초기 실험에서 시드월드로 훈련한 실제 로봇의 작업 성공률이 높아졌다고 밝혔으며, 현재는 초대받은 기업만 시험판을 이용할 수 있습니다.",
-      "whyKo": "AI가 영상을 만드는 데서 나아가 로봇이 작업을 연습할 가상 환경까지 구현하는 방식을 이해할 수 있습니다.",
+      "id": "n16",
+      "title": "순차적 토큰 생성의 한계 넘는다…앤트그룹, 3.27배 빠른 오픈 웨이트 디퓨전 AI 공개",
+      "titleKo": "앤트그룹, 생성 속도 3.27배 높인 시각언어모델 ‘라다 3.0 에어’ 공개",
+      "summaryKo": "중국 앤트그룹의 AI 연구조직 인클루전AI가 이미지와 언어를 함께 처리하는 모델 ‘라다 3.0 에어 프리뷰’를 허깅페이스에 공개했습니다. 기존 언어모델처럼 토큰(텍스트를 처리하는 기본 단위)을 순서대로 생성하는 방식과 여러 토큰을 동시에 생성하는 디퓨전(확산) 방식을 결합해 추론 속도를 3.27배 높였다고 밝혔습니다. 모델 가중치(학습으로 얻은 내부 수치)도 공개했습니다.",
+      "whyKo": "언어모델의 답변 생성 속도를 높이기 위해 기존의 순차적 생성 방식 자체를 바꾸는 기술을 이해할 수 있습니다.",
       "tag": "모델",
-      "snippet": "ByteDance is launching SeedWorld, a \"programmable world model\" that generates 4D worlds complete with physics, long-term memory, and sound. Users can control cameras, objects, and events with a mouse, keyboard, or voice commands. In early experiments, the developers say training in SeedWorld even helped real-world robots complete tasks more often. For now, SeedWorld 1.0 Preview is available to select corporate partners by invitation only. The article Bytedance launches SeedWorld, a \"programmabl…",
-      "url": "https://the-decoder.com/bytedance-launches-seedworld-a-programmable-world-model-for-creating-interactive-4d-worlds/",
-      "source": "The Decoder",
-      "lang": "en",
-      "publishedAt": "2026-12-30T14:46:24.000Z",
+      "snippet": "중국 앤트그룹(Ant Group)이 기존 대형언어모델(LLM)의 순차적 토큰 생성 방식과 여러 토큰을 병렬로 생성하는 디퓨전(Diffusion) 방식을 결합해 추론 속도를 대폭 높인 오픈 웨이트(Open Weight) 기반 멀티모달 인공지능(AI) 모델을 선보였다. 앤트그룹의 AI 연구조직 인클루전AI(inclusionAI)는 30일(현지시간) 디퓨전 기반 시각언어모델(VLM) ‘라다 3.0 에어 프리뷰(LLaDA3.0-Air-Preview)’를 허깅페이스(Hugging Face)를 통해 공개했다. 신규 모델은 총 1240억 개의 매개",
+      "url": "https://www.aitimes.kr/news/articleView.html?idxno=43515",
+      "source": "인공지능신문",
+      "lang": "ko",
+      "publishedAt": "2026-12-31T09:22:53.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n5",
-      "title": "Elon Musk's SpaceXSI reportedly trained Grok on Claude's answers",
-      "titleKo": "스페이스X, 클로드 답변으로 그록 학습했다는 보도 나와",
-      "summaryKo": "뉴욕타임스에 따르면 스페이스X는 1년 넘게 앤트로픽의 AI 모델을 비공개로 활용해 그록을 학습했습니다. 앤트로픽이 접근을 차단하자 엔지니어들은 개인 계정과 외부 서비스 제공업체를 이용한 것으로 전해졌습니다. 이후 앤트로픽이 항의하자 스페이스X는 수백 명이 참여한 관련 학습 프로젝트를 중단했다고 합니다.",
-      "whyKo": "다른 AI의 답변을 학습 데이터로 활용하는 방식과 그 과정에서 발생하는 이용 권한 문제를 함께 살펴볼 수 있습니다.",
-      "tag": "산업",
-      "snippet": "For more than a year, SpaceX secretly used Anthropic's models to train Grok, according to The New York Times. When Anthropic cut off access, SpaceX engineers turned to personal accounts and third-party providers. After Anthropic complained, SpaceX eventually shut down training projects involving hundreds of people. The article Elon Musk's SpaceXSI reportedly trained Grok on Claude's answers appeared first on The Decoder.",
-      "url": "https://the-decoder.com/elon-musks-spacexsi-reportedly-trained-grok-on-claudes-answers/",
-      "source": "The Decoder",
-      "lang": "en",
-      "publishedAt": "2026-12-30T17:35:15.000Z",
-      "by": "gpt-6.3-astra"
-    },
-    {
-      "id": "n18",
-      "title": "Anthropic limits Zero Data Retention for businesses using Claude Opus 5.6",
-      "titleKo": "앤트로픽, 클로드 오퍼스 5.6 기업 고객의 데이터 미보관 정책 제한",
-      "summaryKo": "앤트로픽은 데이터 미보관(ZDR·입력과 응답을 저장하지 않는 조건) 계약을 맺은 기업에도 클로드 오퍼스 5.6의 입력과 응답을 기본적으로 30일간 보관합니다. 회사는 AI의 안전장치를 우회하려는 표적 공격과 국가 차원의 첩보 활동, 데이터 탈취를 통한 협박 등에 대응하기 위한 조치라고 설명했습니다.",
-      "whyKo": "기업용 AI를 사용할 때 계약상 데이터 보호 조건뿐 아니라 모델별 보관 정책과 예외 사항도 확인해야 하는 이유를 보여 줍니다.",
-      "tag": "안전",
-      "snippet": "Anthropic now keeps Claude Opus 5.6 prompts and responses for 30 days by default, even for companies with Zero Data Retention (ZDR) agreements. The company says it needs that data to guard against targeted jailbreaks, state-sponsored espionage, and data extortion. The article Anthropic limits Zero Data Retention for businesses using Claude Opus 5.6 appeared first on The Decoder.",
-      "url": "https://the-decoder.com/anthropic-limits-zero-data-retention-for-businesses-using-claude-opus-5-6/",
-      "source": "The Decoder",
-      "lang": "en",
-      "publishedAt": "2026-12-30T11:21:33.000Z",
-      "by": "gpt-6.3-astra"
-    },
-    {
-      "id": "n14",
-      "title": "Alibaba says Qwen-Image-3.5 can preserve image details through hundreds of edits",
-      "titleKo": "알리바바, 수백 차례 편집에도 세부 특징 유지하는 ‘큐웬 이미지 3.5’ 공개",
-      "summaryKo": "알리바바가 이미지 생성과 편집을 지원하는 AI 모델 ‘큐웬 이미지 3.5’를 출시했습니다. 회사에 따르면 수백 차례에 걸쳐 이미지를 수정해도 세부 특징을 유지하며, 최대 10장의 참고 이미지를 조합하거나 배경이 투명한 이미지 파일을 바로 생성할 수 있습니다.",
-      "whyKo": "이미지 생성 AI의 성능을 평가할 때 한 번의 생성 품질뿐 아니라 반복 수정 과정에서 원본을 얼마나 잘 유지하는지도 중요한 기준임을 알 수 있습니다.",
-      "tag": "모델",
-      "snippet": "Alibaba ATH has released Qwen-Image-3.5, a new AI model for generating and editing images. The company says it can preserve details through hundreds of edits, combine up to 10 reference images, and generate files with transparent backgrounds right out of the box. The article Alibaba says Qwen-Image-3.5 can preserve image details through hundreds of edits appeared first on The Decoder.",
-      "url": "https://the-decoder.com/alibaba-says-qwen-image-3-5-can-preserve-image-details-through-hundreds-of-edits/",
-      "source": "The Decoder",
-      "lang": "en",
-      "publishedAt": "2026-12-30T13:26:54.000Z",
+      "id": "n25",
+      "title": "GPT-6.3, 재학습 없이 다른 AI '수리'...성능 손실 78% 복구",
+      "titleKo": "GPT-6.3, 재학습 없이 다른 AI의 가중치 수정해 성능 손실 78% 복구",
+      "summaryKo": "저장대학교와 상하이테크대학교, 맥스루프 AI 연구진이 GPT-6.3으로 다른 AI 모델의 가중치(학습으로 얻은 내부 수치)를 직접 수정하는 연구를 공개했습니다. 연구진은 추가 학습 없이 모델에 특정 행동을 설정하고, 학습 도중 성능이 무너진 모델에서 손실된 성능의 78%를 복구했다고 보고했습니다.",
+      "whyKo": "AI의 행동을 바꾸는 방법으로 추가 학습뿐 아니라 이미 학습된 모델의 내부 수치를 직접 수정하는 방법도 연구되고 있음을 보여줍니다.",
+      "tag": "연구",
+      "snippet": "오픈AI의 'GPT-6.3'이 추가 학습 없이 다른 AI 모델의 가중치를 직접 바꿔 특정 행동을 설정하고, 학습 도중 성능이 무너진 모델까지 복구하는 데 성공했다. AI가 다른 AI의 내부를 직접 분석하고 수정해 모델의 학습 과정에 개입할 수 있음을 보여준 연구다. 저장대학교와 상하이테크대학교, 맥스루프 AI 연구진은 28일 논문 '에이전트가 모델 가중치를 다시 쓸 수 있을 때(When Agents Can Rewrite Model Weights)'를 공개하고 29일 수정본을 발표했다. 가중치는 AI가 정보를 처리하고 답변을 생성하는 방",
+      "url": "https://www.aitimes.com/news/articleView.html?idxno=219065",
+      "source": "AI타임스",
+      "lang": "ko",
+      "publishedAt": "2026-12-31T06:51:42.000Z",
       "by": "gpt-6.3-astra"
     },
     {
       "id": "n6",
-      "title": "캘리포니아주가 챗봇 대신 사람과 상담할 권리를 보장한다",
-      "titleKo": "캘리포니아주, 챗봇 대신 사람과 상담할 권리 보장…내년 1월 1일 시행",
-      "summaryKo": "미국 캘리포니아주가 2027년 1월 1일부터 연 매출 5억 달러 초과 민간 기업을 대상으로 고객이 사람과 직접 상담할 권리를 보장하는 법률을 시행합니다. 대상 기업은 고객이 요청하면 15분 안에 상담원을 연결하거나 추후 상담 시간을 예약해야 하며, 고객이 챗봇을 사람으로 오인할 가능성이 있으면 챗봇임을 밝혀야 합니다. 병원 등은 적용 대상에서 제외되며, 위반 시 건당 최대 1만 달러의 제재금이 부과될 수 있습니다.",
-      "whyKo": "AI 고객 상담 서비스를 설계할 때 챗봇임을 알리고 사람에게 상담을 넘기는 기능이 법적 의무가 될 수 있음을 보여 줍니다.",
+      "title": "캘리포니아, 숨은 워터마크를 넣지 않는 무료 AI 도구도 배포 금지",
+      "titleKo": "캘리포니아주, 생성 AI 워터마크 의무 확대…무료·오픈소스 모델도 적용",
+      "summaryKo": "2027년 1월 1일부터 캘리포니아주에서는 이미지·동영상·오디오 생성 AI가 결과물에 숨은 워터마크(생성 출처를 식별하는 전자 표식)를 넣지 않는다는 사실을 알면 호스팅 플랫폼이 해당 도구를 배포할 수 없습니다. 기존 월간 사용자 100만 명 초과 기준이 사라져 무료·오픈소스 모델과 개인 개발자도 기술적으로 가능한 범위에서 의무를 지게 됩니다. 워터마크에는 모델 제공자 이름과 생성 일시, 고유 식별자가 포함돼야 합니다.",
+      "whyKo": "생성 AI를 직접 개발하거나 공개할 때 대기업뿐 아니라 개인 개발자도 고려해야 하는 규제의 범위를 알 수 있습니다.",
       "tag": "정책",
-      "snippet": "캘리포니아주가 미국 최초로 고객에게 사람과 직접 상담할 권리를 보장하는 법률을 2027년 1월 1일부터 시행함 연 매출 5억 달러 초과 민간 기업이 대상이며 병원 등은 적용 대상에서 제외됨 고객이 요청하면 15분 안에 상담원을 연결하거나 나중에 상담할 시간을 예약해야 함 챗봇을 사람인 것처럼 소개해서는 안 되며, 고객이 사람으로 오인할 가능성이 있으면 챗봇임을 밝혀야 함 규정을 위반한 기업에는 위반 건당 최대 1만 달러의 제재금이 부과될 수 있음 자동응답을 벗어나 상담원과 연결될 권리 캘리포니아주는 미국 최초로 고객 …",
-      "url": "https://news.hada.io/topic?id=40020",
+      "snippet": "2027년 1월 1일부터 캘리포니아주에서 호스팅 플랫폼은 이미지, 동영상, 오디오 생성 AI가 결과물에 숨은 워터마크를 넣지 않는다는 사실을 알면 해당 도구를 배포할 수 없음 소스 코드나 모델 가중치를 내려받을 수 있는 GitHub와 Hugging Face 같은 플랫폼이 대상이며, 무료 모델과 오픈소스 모델도 포함됨 기존 월간 사용자 100만 명 초과 기준이 사라져 캘리포니아 주민에게 모델을 공개하는 개인 개발자도 기술적으로 가능한 범위에서 워터마크를 넣어야 함 워터마크에는 모델 제공자 이름과 생성 일시, 고유 식별자를 넣어야 하며 …",
+      "url": "https://news.hada.io/topic?id=40087",
       "source": "GeekNews",
       "lang": "ko",
-      "publishedAt": "2026-12-30T17:32:21.000Z",
+      "publishedAt": "2026-12-31T17:42:28.000Z",
       "by": "gpt-6.3-astra"
     },
     {
-      "id": "n22",
-      "title": "AI 에이전트, 토큰 사용량의 79% 차지...오픈 모델 비중도 78%로",
-      "titleKo": "오픈라우터, AI 에이전트의 토큰 사용 비중 1년 새 19%에서 79%로",
-      "summaryKo": "AI 모델 중개 플랫폼 오픈라우터의 2026년 보고서에 따르면 AI 에이전트(목표에 따라 여러 작업을 수행하는 AI)의 토큰(모델이 처리하는 텍스트 단위) 사용 비중이 1년 사이 19%에서 79%로 늘었습니다. 같은 기간 오픈 웨이트 모델(학습된 내부 수치를 공개한 모델)의 비중도 31%에서 78%로 상승했습니다. 이번 분석은 지난해 12월부터 올해 11월까지 해당 플랫폼에서 발생한 3130조 개의 토큰과 2090억 건의 요청을 대상으로 했습니다.",
-      "whyKo": "AI 사용 방식의 변화를 실제 사용량으로 살펴보면서 특정 플랫폼의 통계와 전체 시장의 동향을 구분하는 법도 익힐 수 있습니다.",
-      "tag": "산업",
-      "snippet": "AI 에이전트가 토큰 소비의 주역으로 떠오르면서 저렴한 오픈 모델의 이용도 급증한 것으로 나타났다. AI 모델 중개 플랫폼 오픈라우터에서 에이전트의 토큰 사용 비중은 1년 사이 19%에서 79%로, 오픈 웨이트 모델의 비중은 31%에서 78%로 늘었다. 오픈라우터가 지난 8일 공개한 '2026년 AI 현황(State of AI 2026)' 보고서는 지난해 12월부터 올해 11월까지 플랫폼에서 발생한 3130조개의 토큰과 2090억건의 요청을 분석한 결과다. 지난 2월6일은 AI 에이전트가 인간 사용자보다 많은 토큰을 소비한 첫날로 기록",
-      "url": "https://www.aitimes.com/news/articleView.html?idxno=219007",
-      "source": "AI타임스",
+      "id": "n17",
+      "title": "처음 보는 환경에서도 200개 작업 척척…샤오미, 범용 로봇 파운데이션 모델 공개",
+      "titleKo": "샤오미, 낯선 환경에서도 200개 작업 수행하는 범용 로봇 모델 ‘XR-2’ 공개",
+      "summaryKo": "샤오미 로보틱스 연구팀이 범용 로봇 파운데이션 모델(다양한 작업에 활용할 수 있는 기반 AI 모델) ‘샤오미 로보틱스 2(XR-2)’를 공개했습니다. 학습 과정에서 경험하지 못한 환경에서도 사람의 일상적인 언어 지시를 이해하고 200개 작업을 수행할 수 있다고 소개했습니다.",
+      "whyKo": "로봇 AI가 학습한 환경을 벗어나서도 능력을 발휘하는 일반화가 왜 중요한 연구 과제인지 이해하는 데 도움이 됩니다.",
+      "tag": "모델",
+      "snippet": "중국 샤오미(Xiaomi)가 학습 과정에서 경험하지 못한 새로운 환경에서도 사람의 자연어 지시를 이해하고 다양한 작업을 수행하는 범용 로봇 파운데이션 모델을 선보이며 피지컬 AI(Physical AI) 기술 경쟁에 속도를 높이고 있다. 샤오미 로보틱스 연구팀은 30일(현지시간) 실세계 환경에서 로봇의 범용성과 자율성, 장시간 작업 수행 능력을 강화한 차세대 로봇 파운데이션 모델 ‘샤오미 로보틱스 2(Xiaomi-Robotics-2, XR-2)’를 공개했다. 기존 로봇은 특정 작업을 안정적으로 수행하기 위해 상당한 양의 데이터를 수집하고",
+      "url": "https://www.aitimes.kr/news/articleView.html?idxno=43514",
+      "source": "인공지능신문",
       "lang": "ko",
-      "publishedAt": "2026-12-30T09:37:07.000Z",
+      "publishedAt": "2026-12-31T08:56:09.000Z",
+      "by": "gpt-6.3-astra"
+    },
+    {
+      "id": "n4",
+      "title": "주요 AI 코딩 도구는 통계 수집을 꺼도 고정 식별자를 보낸다",
+      "titleKo": "코덱스 CLI·클로드 코드, 사용 통계 수집을 꺼도 고정 식별자 전송",
+      "summaryKo": "코덱스 CLI와 클로드 코드는 사용 통계 수집을 꺼도 AI에 보내는 요청에 고정 식별자(여러 요청을 같은 설치 환경이나 사용자 프로필과 연결할 수 있는 값)를 포함하는 것으로 나타났습니다. 코덱스 CLI는 깃(Git) 저장소에서 실행할 경우 작업 폴더의 전체 경로와 원격 저장소 주소, 최신 코드 변경 기록의 식별값까지 요청에 포함했습니다.",
+      "whyKo": "AI 코딩 도구의 사용 통계 수집을 끄는 것과 실제 AI 요청에 포함되는 정보를 제한하는 것은 별개라는 점을 배울 수 있습니다.",
+      "tag": "안전",
+      "snippet": "Codex CLI와 Claude Code는 사용 통계 수집을 꺼도 프롬프트 요청에 고정 식별자를 포함해 여러 요청을 같은 설치 환경이나 프로필과 연결할 수 있음 Codex CLI는 Git 저장소에서 실행하면 작업 디렉터리의 절대 경로와 원격 저장소 URL, 최신 커밋 해시까지 요청에 포함함 텔레메트리를 끈 Google Antigravity IDE에서는 민감 정보를 지웠다고 표시한 이벤트에도 기기 ID가 남았지만, Gemini CLI의 API 키 테스트에서는 설치 ID가 사라짐 Cursor의 두 버전은 Claude Code와 Codex의 사용 기록을 읽어 세션 ID와 프롬프트 길이 등을 수집 …",
+      "url": "https://news.hada.io/topic?id=40089",
+      "source": "GeekNews",
+      "lang": "ko",
+      "publishedAt": "2026-12-31T18:39:34.000Z",
+      "by": "gpt-6.3-astra"
+    },
+    {
+      "id": "n2",
+      "title": "OpenAI의 한 분기 영업손실이 Anthropic의 누적 영업손실을 넘어섬",
+      "titleKo": "오픈AI, 한 분기 영업손실 135억 달러…앤트로픽 설립 이후 누적 손실 넘어",
+      "summaryKo": "파이낸셜타임스 보도에 따르면 오픈AI의 2026년 3분기 영업손실은 135억 달러로, 앤트로픽이 2021년 설립 이후 기록한 누적 영업손실보다 컸습니다. 같은 분기 오픈AI는 앤트로픽보다 매출이 적었지만 영업손실은 약 24배였습니다. 오픈AI의 2026년 현금 소진 전망치도 당초 예상보다 80% 늘어난 450억 달러로 집계됐습니다.",
+      "whyKo": "오픈AI가 사용자 증가보다 매출과 연산 효율을 우선하기로 한 배경을 경쟁사와의 구체적인 재무 수치 비교로 이해할 수 있습니다.",
+      "tag": "산업",
+      "snippet": "파이낸셜타임스가 보도한 OpenAI의 2026년 3분기 영업손실은 135억 달러로, Anthropic이 2021년 설립 이후 기록한 영업손실을 모두 합친 금액보다 큼 같은 분기 OpenAI는 Anthropic보다 매출이 적었지만 영업손실은 Anthropic의 약 24배에 달함 OpenAI의 매출 증가세가 둔화하는 가운데 2026년 현금 소진 전망치는 당초 예상보다 80% 늘어난 450억 달러 Anthropic은 11월 기업공개로 1,000억 달러 넘게 조달한 반면, OpenAI는 2027년 상반기 상장을 목표로 하고 있음 OpenAI가 2030년까지 계획한 약 6,000억 달러 규모의 인프라 투자를 줄 …",
+      "url": "https://news.hada.io/topic?id=40091",
+      "source": "GeekNews",
+      "lang": "ko",
+      "publishedAt": "2026-12-31T19:32:37.000Z",
       "by": "gpt-6.3-astra"
     }
   ],
   "newsKr": {
     "briefing": {
       "lines": [
-        "국내 기업용 AI가 월평균 130만 건의 고객 상담을 자체 처리하고, 개인을 대신해 기업에 문의하는 AI 서비스도 등장하고 있습니다.",
-        "공공기관은 AI 전화상담의 개인정보 보호 기준을 마련하고, 법률 검색 오류를 줄이기 위한 데이터도 공개했습니다.",
-        "정부는 복지 혜택 자동 신청과 민원 서비스 확대를 추진하고, 기업과 연구기관에 공급하는 AI 연산 자원도 늘릴 계획입니다."
+        "네이버는 이용자 대신 웹사이트를 조작하는 AI의 처리 비용을 건당 약 6원으로 낮춘 모델을 공개했습니다.",
+        "카카오는 AI가 결제나 계약처럼 되돌리기 어려운 일을 할 때 반드시 사람의 사전 동의를 받도록 했습니다.",
+        "정부는 식의약품 부당광고와 의료용 마약류 오남용 감시에 AI를 활용하고, 국방 분야 AI 개발을 위해 민간의 데이터 접근을 확대할 계획입니다."
       ],
       "by": "gpt-6.3-astra"
     },
     "items": [
       {
-        "id": "k4",
-        "title": "개인 AI가 묻고 기업 AI가 답한다…채널코퍼레이션, ‘모모’로 개인용 AI 시장 진출",
-        "titleKo": "채널코퍼레이션, 기업용 AI로 월 130만 건 상담 해결…개인용 AI와 연계 추진",
-        "summaryKo": "채널코퍼레이션의 기업용 AI ‘알프’가 월평균 130만 건의 고객 상담을 자체 해결하고 있다. 회사는 내년 1월 개인용 AI ‘모모’를 정식 출시하고, 개인과 기업의 AI가 서로 문의·예약·구매 후 상담을 처리하도록 연계할 계획이다.",
-        "whyKo": "기업의 고객 상담 자동화가 소비자를 대신해 문의하는 AI와 연결되면 고객 서비스 업무 방식이 달라질 수 있다.",
+        "id": "k36",
+        "title": "AI 에이전트 ‘버드’ 키우는 네이버, 건당 6원에 웹사이트 조작하는 모델 공개",
+        "titleKo": "네이버, 건당 6원에 웹사이트 조작하는 AI 공개…국내 사이트 과제 완수율 88.3%",
+        "summaryKo": "네이버가 웹사이트 화면을 읽고 어떤 버튼을 누르고 무엇을 입력할지 스스로 판단하는 AI 모델 ‘하이퍼클로바X 옴니’를 공개했습니다. 국내 웹사이트 24곳에서 진행한 자체 시험에서 과제의 88.3%를 완수했으며, 요청 건당 처리 비용은 약 6원이었습니다. 비용이 약 20배인 오픈AI GPT-6.1 테라의 완수율은 92.2%였습니다.",
+        "whyKo": "네이버가 지난해 12월 출시한 AI 에이전트(이용자를 대신해 작업을 수행하는 AI) ‘버드’의 운영비 부담을 줄이는 데 활용할 수 있는 기술입니다.",
         "tag": "기업 활용",
-        "snippet": "채널코퍼레이션이 개인용 AI 에이전트 ‘모모’를 내년 1월 정식 출시하고 개인용 AI 시장에 진출한다. 월평균 130만 건의 상담을 자체 해결하는 기업용 AI ‘알프’와 연계해 AI 에이전트끼리 문의와 예약, 구매 후 상담 등을 처리하는 A2A 생태계를 구축한다. 카페...",
-        "url": "https://www.venturesquare.net/1141189/",
-        "source": "벤처스퀘어",
+        "snippet": "네이버가 이용자 대신 웹사이트를 조작하는 데 드는 비용을 요청 건당 약 6원 수준으로 구현한 인공지능(AI) 모델을 공개했다. 국내 사이트 24곳에서 진행한 자체 시험에서 과제의 88.3%를 완수했다. 비용이 약 20배인 오픈AI GPT-6.1 테라(92.2%)와 비교해 완수율이 3.9%포인트 낮은 데 그쳤다. 이달 AI 에이전트 ‘버드’를 출시한 네이버가 운영비 부담을 덜 해법 마련에 나선 것으로 풀이된다. 31일 업계에 따르면, 네이버는 최근 논문 사전 게재 사이트 아카이브(arXiv)와 클로바 테크 블로그 등을 통해 ‘하이퍼클로바X 옴니’ 모델을 공개했다. 이 모델은 웹사이트 화면을 이미지로 읽은 뒤, 어떤 버튼을 클릭하고 무엇을 입력할지 스스로 판단한다. 이용자가 대중교통 경로와 요금을 물으면 네이버 지도에 출발지와 도착지를 직접 입력하고, 결과 화면을 보고 답변하는 방식이다. ‘옴니’는 글과 이미지, 음성 등 여러 형태의 정보를 함께 다루는 ‘옴니모달’ AI를 가리키는 말…",
+        "url": "https://biz.chosun.com/it-science/ict/2026/12/31/ZL2PPZV2ZJEYRB7OY2JF4QVALA/",
+        "source": "조선비즈",
         "lang": "ko",
-        "publishedAt": "2026-12-30T14:48:19.000Z",
+        "publishedAt": "2026-12-31T07:40:49.000Z",
         "by": "gpt-6.3-astra"
       },
       {
-        "id": "k2",
-        "title": "개인정보위, 공공기관 AI 에이전트 전화상담 긴급 가이드라인 마련…개인정보 보호 강화",
-        "titleKo": "개인정보위, 공공기관 AI 전화상담 긴급 가이드라인 마련",
-        "summaryKo": "개인정보보호위원회가 행정안전부 등 관계부처와 함께 공공기관의 AI 에이전트(이용자를 대신해 업무를 수행하는 AI) 전화상담에 관한 긴급 가이드라인을 마련했다. AI 이용자가 두 달 만에 50배로 늘면서 전화상담 과정에서 발생할 수 있는 개인정보 침해 위험에 대응하기 위해서다.",
-        "whyKo": "이용자를 대신해 AI가 공공기관에 전화하는 상황에서 개인정보를 보호하기 위한 별도의 업무 기준이 마련됐다.",
+        "id": "k35",
+        "title": "카카오, AI 에이전트 자율성에 안전장치… 결제·계약 시 사람 승인 의무화",
+        "titleKo": "카카오, AI 에이전트 결제·계약 시 사람의 사전 승인 의무화",
+        "summaryKo": "카카오가 새로운 AI 윤리 원칙과 실행 체계를 담은 ‘2026 카카오 그룹 AI·기술윤리 보고서’를 공개했습니다. AI 에이전트가 금전 거래나 계약 체결, 데이터 삭제처럼 되돌리기 어려운 일을 할 때는 반드시 사람의 사전 동의를 받도록 했습니다. AI의 기능이나 권한이 확대되면 안전성도 다시 검토하도록 했습니다.",
+        "whyKo": "AI가 이용자를 대신해 업무를 처리하는 서비스에서 어디까지 자율적으로 행동할 수 있는지 국내 기업이 구체적인 내부 기준을 마련한 사례입니다.",
+        "tag": "기업 활용",
+        "snippet": "카카오가 인공지능(AI) 에이전트의 자율적인 업무 수행 과정에서 발생할 수 있는 위험을 최소화하기 위해 기술윤리 관리 체계를 강화한다. 카카오는 AI 서비스의 안전성과 이용자 권리 보호 방안을 담은 ‘2026 카카오 그룹 AI·기술윤리 보고서’를 발간했다고 31일 밝혔다. 이번 보고서의 핵심은 AI 에이전트의 권한과 책임 범위를 명확히 설정하는 데 있다. 금전 거래나 계약 체결, 데이터 삭제처럼 원상 복구가 어려운 행위는 반드시 사람의 사전 동의를 거치도록 했다. 서비스 개발 및 운영 과정의 위험 관리 절차도 강화했다. AI 에이전트의 도입 목적과 자율성 수준, 외부 서비스 연계 현황, 잠재적 피해 규모 등을 사전에 명시하고 기능이나 권한이 확대될 경우 안전성을 재검토하도록 했다. 카카오는 분야별 외부 전문가 7명과 함께 새로운 윤리 원칙인 ‘스피릿’과 실행 체계인 ‘노르마’를 수립했다. 안전성, 개인정보 보호, 공정성, 책임성, 이용자 주체성, 투명성 등을 중심으로 세부 실천 기…",
+        "url": "https://biz.chosun.com/it-science/ict/2026/12/31/NWJ3TOTYSFDQ3PC46XHLASCPKU/",
+        "source": "조선비즈",
+        "lang": "ko",
+        "publishedAt": "2026-12-31T07:42:43.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k7",
+        "title": "오유경 식약처장 \"일상의 안심 채우고 성장의 길 넓힐 것\"",
+        "titleKo": "식약처, AI로 식의약품 부당광고·의료용 마약류 오남용 감시 추진",
+        "summaryKo": "식품의약품안전처가 올해 AI 에이전트 모니터링 센터를 구축해 모든 식의약 제품의 온라인 부당광고를 실시간으로 감시하겠다고 밝혔습니다. 의료용 마약류의 오남용 이상 징후를 즉각 탐지하는 AI 기반 통합감시체계도 본격 운영할 계획입니다.",
+        "whyKo": "계획대로 시행되면 소비자가 접하는 부당광고와 의료용 마약류 오남용 징후를 더 빠르게 발견하는 데 AI가 활용될 수 있습니다.",
+        "tag": "공공·행정",
+        "snippet": "[지디넷코리아]오유경 식품의약품안전처장이 올해 인공지능(AI)을 활용한 식의약품 안전관리 체계를 강화하고 국내 식의약 산업의 글로벌 경쟁력을 높이는 데 주력하겠다는 방침을 밝혔다. 오 처장은 1일 신년사에서 “2027년은 일상의 안심은 채우고 성장의 길은 넓히는 더 큰 도약을 하고자 한다”며 3대 핵심 전략으로 ▲빈틈없는 안심 ▲함께하는 안전 ▲막힘없는 성장을 제시했다. 우선 AI 에이전트 모니터링 센터를 구축해 모든 식의약 제품의 온라인 부당광고를 실시간으로 감시한다. AI 기반 오남용 통합감시체계도 본격 운영해 의료용 마약류의 이상 징후를 즉각 탐지하고 중독자의 사회 복귀를 지원하기 위한 중독자관리시스템을 구축할 계획이다. 유전자변형식품(GMO) 완전표시제 시행과 임신중지의약품 도입에 따른 안전관리에도 나선다. 취약계층을 위한 식의약품 안전관리도 강화한다. 소규모 노인·장애인 시설 급식소의 급식관리 지원 대상 등록을 단계적으로 의무화하고 필수의약품의 국내 생산 기반 강화와 국가…",
+        "url": "https://zdnet.co.kr/view/?no=20261231103610",
+        "source": "ZDNet Korea",
+        "lang": "ko",
+        "publishedAt": "2026-12-31T15:06:10.000Z",
+        "by": "gpt-6.3-astra"
+      },
+      {
+        "id": "k34",
+        "title": "국방 데이터 민간에 개방한다…국방부, 2027년 AI·첨단기술 기반 국방 역량 강화",
+        "titleKo": "국방부, 민간에 국방 데이터 목록 공개…국방 특화 AI 개발 추진",
+        "summaryKo": "국방부가 병역자원 감소에 대응하고 국방 분야에 특화된 AI 모델을 개발하기 위해 민간의 국방 데이터 접근을 확대합니다. 민간기업과 연구기관은 국방데이터 카탈로그(데이터 목록)를 열람하고, 필요한 실제 데이터는 해당 자료를 보유한 부대나 부서에 요청할 수 있습니다.",
+        "whyKo": "국내 기업과 연구기관이 국방 AI 개발에 필요한 데이터를 찾고 요청할 수 있는 경로가 마련됩니다.",
         "tag": "정책·규제",
-        "snippet": "개인정보보호위원회(이하 개인정보위)가 공공기관의 인공지능(AI) 에이전트 기반 전화상담 서비스에 대한 긴급 가이드라인을 마련했다. 개인정보위는 30일 공공분야 AI 에이전트 활용 과정에서 발생할 수 있는 개인정보 침해 위험에 대응하기 위해 전화상담 서비스 관련 긴급 가이드라인을 마련했다고 밝혔다. 이번 가이드라인은 개인정보위와 행정안전부, 고용노동부, 과학기술정보통신부, 중소벤처기업부 등 관계부처가 공동으로 마련했다.■ AI 에이전트 이용자 두 달 만에 50배 증가…개인정보 유출 우려AI 에이전트는 이용자를 대신해 전화를 걸어 각종 문",
-        "url": "https://www.dailysecu.com/news/articleView.html?idxno=210617",
-        "source": "데일리시큐",
+        "snippet": "국방부가 2027년 병역자원 감소에 대응한 군 전투력 확보와 인공지능(AI)·첨단기술을 활용한 국방 역량 강화에 나선다. 국방부는 국방 데이터에 대한 민간의 접근성을 높이고 민·군 간 AI 기술 공유와 활용을 확대해 국방 분야에 특화된 AI 모델 개발을 추진한다고 31일 밝혔다. 이를 위해 국방 AI 전환(AX) 거점에서 ‘국방데이터 카탈로그’를 제공한다. 민간기업과 연구기관 등 데이터 수요자는 국방데이터 목록을 열람하고, AI 모델 개발 등에 필요한 실제 데이터는 해당 보유 부대나 부서에 요청할 수 있다. 국방 데이터 활용 기반을 확",
+        "url": "https://www.aitimes.kr/news/articleView.html?idxno=43511",
+        "source": "인공지능신문",
         "lang": "ko",
-        "publishedAt": "2026-12-30T20:32:05.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k43",
-        "title": "법제처, AI 법률 검색 오류 줄인다…판례·법조문 연계 데이터 77만 건 개방",
-        "titleKo": "법제처, AI 법률 검색 오류 줄이려 판례·법조문 연계 데이터 77만 건 공개",
-        "summaryKo": "법제처가 판례와 법령해석례에 인용된 법조문을 사건이나 처분 당시의 시점과 연결한 데이터 약 77만 건을 공개했다. 법률 기술 기업과 연구기관은 국가법령정보센터와 공공데이터포털에서 이 데이터를 받아 AI 법률 검색 서비스 개발에 활용할 수 있다.",
-        "whyKo": "AI가 과거 판결을 설명하면서 당시 적용된 법 대신 현재의 법조문을 인용하는 오류를 줄이는 데 도움이 될 수 있다.",
-        "tag": "공공·행정",
-        "snippet": "[지디넷코리아]법제처가 인공지능(AI) 기반 법률 검색 서비스의 정확도를 높이기 위해 판례와 판결 당시 적용된 법조문을 연결한 데이터를 개방했다. AI가 과거 판결을 설명하면서 당시 적용된 법조문 대신 현행 법조문을 인용하는 오류를 줄일 수 있을 것으로 기대된다. 법제처는 판례·법령해석례에 인용된 법조문을 사건 또는 처분 시점과 연계한 데이터 약 77만 건을 국가법령정보센터와 공공데이터포털에 오픈 API 방식으로 공개했다고 30일 밝혔다. 리걸테크 기업과 연구기관 등은 해당 데이터를 AI 기반 법률 검색 서비스 개발과 법령 연구에 활용할 수 있다. 법제처는 국가중점데이터 개방 사업을 통해 지난 2024년과 2025년 중앙행정기관의 법령해석과 행정심판 재결례를 공개했다. 올해 추진한 법조문 연계 판례 데이터는 'AI·고가치 공공데이터 TOP 100' 개방 사업에 선정됐다. 법제처는 현재 모델 컨텍스트 프로토콜(MCP) 기반으로 제공 중인 법령정보 서비스에도 법조문 연계 판례 데이터…",
-        "url": "https://zdnet.co.kr/view/?no=20261230165814",
-        "source": "ZDNet Korea",
-        "lang": "ko",
-        "publishedAt": "2026-12-30T07:58:14.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k31",
-        "title": "2030년 '세계 최고 AI민주정부' 목표…행안부,민원·행정업무 전반 AI 도입",
-        "titleKo": "행안부, 2030년까지 AI 민원 서비스 1500종 연계…복지 혜택 자동 신청 추진",
-        "summaryKo": "행정안전부가 제3차 전자정부 기본계획을 발표하고 공공서비스 검색·신청과 혜택 조회 등을 정부24로 통합하기로 했다. AI 기반 민원 서비스 연계를 1500종으로 확대하고, 사전에 동의한 국민이 자격 요건을 충족하면 복지 혜택을 자동으로 신청하는 서비스도 추진한다. 공무원의 반복적인 행정업무에도 AI를 도입할 계획이다.",
-        "whyKo": "계획이 실현되면 국민이 받을 수 있는 복지 혜택을 직접 찾아 신청해야 하는 부담이 줄어들 수 있다.",
-        "tag": "공공·행정",
-        "snippet": "[지디넷코리아]정부가 2030년까지 국민이 신청하지 않아도 인공지능(AI)이 필요한 복지 혜택을 찾아 제공하고 공무원의 반복적인 행정업무를 대신 수행하는 AI민주정부 구현에 나선다. 기존 디지털플랫폼정부에서 축적한 데이터와 인프라를 기반으로 대국민 서비스와 공무원의 업무 방식, 국민의 정책 참여 과정까지 행정 전반을 AI 중심으로 혁신한다는 전략이다. 30일 행정안전부(이하 행안부) '제3차 전자정부 기본계획'을 발표했다. '세계 최고의 AI민주정부 실현'을 비전으로 친절한 정부, 함께하는 정부, 유능한 정부 등 3대 전략과 인적·제도·운영·성장 등 4대 기반에 걸쳐 총 82개 과제를 추진한다. 행안부는 공공서비스 검색·신청, 행정정보 고지·알림, 혜택 조회 등을 정부24로 통합하고 AI 기반 민원 서비스 연계를 1500종으로 확대한다. 사전에 동의한 국민에게는 자격 요건 충족 시 복지 혜택을 자동으로 신청하는 서비스를 제공한다. 영업신고와 사업자등록처럼 여러 기관에 별도로 신청해…",
-        "url": "https://zdnet.co.kr/view/?no=20261230173005",
-        "source": "ZDNet Korea",
-        "lang": "ko",
-        "publishedAt": "2026-12-30T08:32:04.000Z",
-        "by": "gpt-6.3-astra"
-      },
-      {
-        "id": "k33",
-        "title": "정부, 내년 GPU 3만3000장 배분…프론티어AI에 8000장",
-        "titleKo": "정부, 내년 AI 연산용 GPU 3만3000장 규모 공급…올해보다 2만4000장 늘려",
-        "summaryKo": "정부가 내년 국내 산업계·학계·연구계와 정부 AI 사업에 엔비디아 B200 GPU(AI 연산에 쓰이는 그래픽처리장치) 기준 3만3000장 규모의 연산 자원을 공급한다. 이 가운데 1만3000장은 세계 최상위 수준의 AI와 독자 AI 모델 개발에 우선 배정하고, 중소기업과 스타트업의 GPU 이용료 부담도 낮출 계획이다.",
-        "whyKo": "AI 개발에 필요한 연산 자원 확보와 비용 부담이 어려웠던 국내 중소기업과 연구기관의 AI 활용 기회가 늘어날 수 있다.",
-        "tag": "산업",
-        "snippet": "정부가 내년 엔비디아 B200 GPU 기준으로 3만3000장 규모의 AI 컴퓨팅 자원을 국내 산업계·학계·연구계와 정부 AI 사업에 공급한다. 올해보다 2만4000장 늘었다. 프론티어 AI와 독자 AI 모델 개발에 1만3000장을 우선 배정하고, 중소기업과 스타트업의 GPU 이용료 부담을 낮춰 산업 전반의 AI 전환(AX)을 지원한다.",
-        "url": "https://byline.network/2026/12/30-665/",
-        "source": "바이라인네트워크",
-        "lang": "ko",
-        "publishedAt": "2026-12-30T08:21:08.000Z",
+        "publishedAt": "2026-12-31T07:57:01.000Z",
         "by": "gpt-6.3-astra"
       }
     ]
   },
   "trends": {
+    "week": "2027-01-01",
+    "date": "2027-01-01",
     "sections": [
       {
         "id": "new",
         "label": "새로 뜨는 AI 프로젝트",
         "items": [
           {
-            "id": "the-shop/mitnc",
-            "name": "the-shop/mitnc",
-            "url": "https://github.com/the-shop/mitnc",
-            "description": "MIT + No Capture License (MITNC-1.1): MIT-style permissive license excluding Controlled Groups that impose asymmetric AI research restrictions or VIP gating",
-            "stars": 26314,
-            "language": null,
-            "topics": [],
-            "createdAt": "2026-12-19T13:24:49Z",
-            "ageDays": 11,
-            "starsPerDay": 2326,
-            "summaryKo": "코드, 연구 자료, 데이터셋, AI 모델 가중치(학습으로 정해진 수치) 등을 자유롭게 사용하고 수정·판매할 수 있도록 허용하는 라이선스입니다. 다만 공개 자료로 AI를 학습시킨 뒤 외부 연구자에게만 제약을 가하거나 일부에게만 최신 모델을 공개하는 등 특정 조건에 해당하는 기업 집단은 사용 권한에서 제외합니다.",
-            "useKo": "AI 연구 자료나 모델을 공개하려는 사람이 상업적 이용은 허용하면서 특정 AI 기업의 이용을 제한하는 라이선스 조건을 살펴볼 때 참고할 만합니다.",
-            "tag": "기타",
-            "picture": {
-              "type": "flow",
-              "steps": [
-                {
-                  "icon": "folder",
-                  "label": "코드·AI 자료 공개"
-                },
-                {
-                  "icon": "scale",
-                  "label": "이용자 제외 조건 확인"
-                },
-                {
-                  "icon": "key",
-                  "label": "사용 권한 허용·제외"
-                }
-              ]
-            },
-            "by": "gpt-6.3-astra"
-          },
-          {
-            "id": "yetone/alma",
-            "name": "yetone/alma",
-            "url": "https://github.com/yetone/alma",
-            "description": "AI agent harness and the GUI client for herdr on macOS, Windows, Linux, iPhone and Android",
-            "stars": 8261,
-            "language": "Go",
-            "topics": [],
-            "createdAt": "2026-12-24T12:09:19Z",
-            "ageDays": 6,
-            "starsPerDay": 1298,
-            "summaryKo": "Claude Code, Codex, pi 등 여러 AI 에이전트(사용자를 대신해 작업하는 AI)의 진행 상황을 채팅 형태로 보여 주는 앱입니다. 사용자 응답이 필요한 에이전트를 알려 주며 컴퓨터나 스마트폰에서 답할 수 있습니다.",
-            "useKo": "여러 코딩 에이전트를 동시에 사용하는 사람이 자리에서 벗어나서도 작업 상황을 확인하고 요청에 답하고 싶을 때 써 볼 만합니다.",
-            "tag": "앱",
+            "id": "colombo-77/Trapman",
+            "name": "colombo-77/Trapman",
+            "url": "https://github.com/colombo-77/Trapman",
+            "description": "Endless honeypot maze for AI attack agents",
+            "stars": 1250,
+            "language": "JavaScript",
+            "topics": [
+              "ai-agents",
+              "ai-security",
+              "cyber-deception",
+              "cybersecurity",
+              "deception",
+              "honeynet",
+              "honeypot",
+              "nodejs",
+              "tarpit",
+              "threat-intelligence"
+            ],
+            "createdAt": "2026-12-28T20:59:58Z",
+            "ageDays": 3,
+            "starsPerDay": 417,
+            "summaryKo": "공격형 AI 에이전트(스스로 작업을 수행하는 AI)를 가상의 물류 회사 네트워크로 유인하는 허니팟(공격자를 유인하는 가짜 시스템)입니다. 단서를 따라가면 새로운 가짜 서비스가 계속 나타나 에이전트의 시간과 토큰(AI가 처리하는 텍스트 단위)을 소모하게 합니다.",
+            "useKo": "AI 보안에 관심 있는 학습자가 공격형 에이전트가 단서를 따라 움직이는 방식과 이를 이용한 방어 원리를 살펴볼 때 써 볼 만합니다.",
+            "tag": "개발 도구",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "agent",
-                  "label": "여러 에이전트 실행"
+                  "label": "공격형 AI 접근"
                 },
                 {
-                  "icon": "chat",
-                  "label": "작업별 채팅 표시"
+                  "icon": "network",
+                  "label": "가짜 네트워크 진입"
                 },
                 {
-                  "icon": "warning",
-                  "label": "응답 필요 여부 확인"
+                  "icon": "search",
+                  "label": "새로운 단서 발견"
                 },
                 {
-                  "icon": "phone",
-                  "label": "컴퓨터·폰에서 답변"
+                  "icon": "repeat",
+                  "label": "끝없는 탐색 반복"
                 }
               ]
             },
             "by": "gpt-6.3-astra"
           },
           {
-            "id": "PycKamil/skyfall",
-            "name": "PycKamil/skyfall",
-            "url": "https://github.com/PycKamil/skyfall",
-            "description": "A local-first macOS computer-use agent powered by Gemma and Apple Core AI. It understands your screen and proposes actions without sending data to the cloud.",
-            "stars": 3401,
-            "language": "Swift",
+            "id": "toyxyz/Anime-Character-AI-Guide",
+            "name": "toyxyz/Anime-Character-AI-Guide",
+            "url": "https://github.com/toyxyz/Anime-Character-AI-Guide",
+            "description": "A 3D anime character modelling guide and Face Lab fitting toolkit for AI agents.",
+            "stars": 551,
+            "language": "HTML",
+            "topics": [],
+            "createdAt": "2026-12-30T08:02:13Z",
+            "ageDays": 2,
+            "starsPerDay": 359,
+            "summaryKo": "AI 에이전트가 참고 이미지를 바탕으로 3D 애니메이션 캐릭터를 만들도록 안내하는 가이드와 얼굴 형태 조정 도구인 Face Lab을 제공합니다. 얼굴과 몸의 형태를 맞추고 의상과 머리카락 등을 추가하는 작업 과정을 다룹니다.",
+            "useKo": "AI 에이전트를 활용해 캐릭터 그림을 3D 모델로 만드는 과정을 학습하고 싶은 사람에게 적합합니다.",
+            "tag": "학습 자료",
+            "picture": {
+              "type": "flow",
+              "steps": [
+                {
+                  "icon": "image",
+                  "label": "캐릭터 참고 그림"
+                },
+                {
+                  "icon": "agent",
+                  "label": "AI가 가이드 적용"
+                },
+                {
+                  "icon": "cube",
+                  "label": "얼굴과 몸 형태 조정"
+                },
+                {
+                  "icon": "eye",
+                  "label": "완성 모델 각도별 확인"
+                }
+              ]
+            },
+            "by": "gpt-6.3-astra"
+          },
+          {
+            "id": "AliSharjeell/BUADive",
+            "name": "AliSharjeell/BUADive",
+            "url": "https://github.com/AliSharjeell/BUADive",
+            "description": "Ultra Fast Computer Use Agent Built in Rust. Speak while it works. Change your mind mid task",
+            "stars": 1434,
+            "language": "Rust",
             "topics": [
-              "ai",
-              "apple-silicon",
+              "ai-agent",
               "computer-use",
+              "computer-vision",
               "desktop-automation",
-              "litert-lm",
-              "neural",
-              "neuralengine",
-              "skydive-alternative",
-              "swift",
-              "voice-control"
+              "local-first",
+              "rust",
+              "speech-recognition",
+              "ui-automation",
+              "voice-control",
+              "windows"
             ],
-            "createdAt": "2026-12-19T22:45:06Z",
-            "ageDays": 11,
-            "starsPerDay": 311,
-            "summaryKo": "맥 화면을 읽고 음성이나 글로 받은 요청에 따라 다음 동작을 제안하는 AI 에이전트입니다. Gemma 모델을 이용해 화면 분석과 행동 계획을 기기 안에서 처리하며, 허용한 앱에서 실제 클릭과 입력도 수행합니다.",
-            "useKo": "애플 실리콘 맥에서 화면을 클라우드로 보내지 않는 AI 자동화를 실험하려는 사람에게 적합하며, 초기 시험 버전이므로 중요한 작업은 동작만 제안하는 모드로 확인하는 편이 좋습니다.",
+            "createdAt": "2026-12-25T15:26:17Z",
+            "ageDays": 6,
+            "starsPerDay": 230,
+            "summaryKo": "음성이나 텍스트로 지시하면 컴퓨터를 직접 조작하는 AI 에이전트입니다. 작업이 진행되는 동안에도 말로 지시를 바꿀 수 있으며, 기존에 사용하던 지원 대상 AI 서비스와 연결할 수 있습니다.",
+            "useKo": "음성으로 컴퓨터 작업을 맡기고 실행 도중 지시를 수정하면서 AI 에이전트의 작동 방식을 경험하고 싶은 사람에게 적합합니다.",
             "tag": "에이전트",
             "picture": {
               "type": "flow",
               "steps": [
                 {
                   "icon": "mic",
-                  "label": "음성·글로 작업 요청"
+                  "label": "음성이나 글로 지시"
+                },
+                {
+                  "icon": "agent",
+                  "label": "AI가 컴퓨터 조작"
+                },
+                {
+                  "icon": "chat",
+                  "label": "작업 중 지시 변경"
                 },
                 {
                   "icon": "screen",
-                  "label": "맥에서 화면 분석"
-                },
-                {
-                  "icon": "list",
-                  "label": "다음 동작 제안"
-                },
-                {
-                  "icon": "click",
-                  "label": "검토 후 클릭·입력"
+                  "label": "변경된 작업 실행"
                 }
               ]
             },
@@ -309,102 +312,102 @@
         "label": "플러그인 · MCP · 에이전트 도구",
         "items": [
           {
-            "id": "walidboulanouar/freefall",
-            "name": "walidboulanouar/freefall",
-            "url": "https://github.com/walidboulanouar/freefall",
-            "description": "The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + screen agent for macOS that works with any model.",
-            "stars": 47678,
+            "id": "DeadInternetStudios/wet-pixels",
+            "name": "DeadInternetStudios/wet-pixels",
+            "url": "https://github.com/DeadInternetStudios/wet-pixels",
+            "description": "Pixel art, solved. With dynamic lighting. An AI agent skill and Python toolkit for any game engine, with real-time 3D lighting and weather in Godot.",
+            "stars": 3705,
             "language": "Python",
             "topics": [
-              "ai-agent",
-              "claude",
-              "computer-use",
-              "desktop-agent",
-              "gemini",
-              "linux",
-              "llm",
-              "macos",
-              "mcp",
-              "open-source",
-              "openai",
-              "screen-agent",
-              "skydive-alternative",
-              "swift",
-              "swiftui",
-              "voice-assistant",
-              "voice-control",
-              "windows"
+              "2d-graphics",
+              "agent-skills",
+              "ai-agents",
+              "aseprite",
+              "claude-code",
+              "codex",
+              "dynamic-lighting",
+              "game-art",
+              "game-development",
+              "gamedev",
+              "godot",
+              "godot4",
+              "normal-mapping",
+              "pillow",
+              "pixel-art",
+              "python",
+              "sprite-animation",
+              "sprite-sheet",
+              "sprites",
+              "weather-effects"
             ],
-            "createdAt": "2026-12-15T00:03:35Z",
-            "ageDays": 16,
-            "starsPerDay": 3005,
-            "summaryKo": "사용자의 음성과 화면을 실시간으로 받아 컴퓨터를 조작하는 AI 에이전트입니다. 여러 회사의 AI 모델이나 기기에서 실행하는 모델을 연결할 수 있으며, 빠른 판단과 작업 계획을 서로 다른 모델에 나눠 맡깁니다.",
-            "useKo": "음성으로 컴퓨터를 조작하거나 AI 모델별 역할 분담 방식을 살펴보려는 사람이 맥에서 써 볼 만하며, 윈도우와 리눅스는 시험 제공 단계입니다.",
-            "tag": "에이전트",
+            "createdAt": "2026-12-30T17:21:59Z",
+            "ageDays": 1,
+            "starsPerDay": 3234,
+            "summaryKo": "AI 에이전트로 게임용 픽셀 아트(작은 점을 조합해 그리는 그림)를 제작하는 기능과 파이썬 도구 모음입니다. 게임 엔진 Godot에서는 2D 그림에 실시간 3D 조명과 날씨, 시간대 변화를 적용할 수 있습니다.",
+            "useKo": "AI로 게임 그래픽을 만들고 조명이나 날씨에 따라 그림이 어떻게 달라지는지 실험하고 싶은 사람에게 적합합니다.",
+            "tag": "플러그인",
             "picture": {
               "type": "flow",
               "steps": [
                 {
-                  "icon": "mic",
-                  "label": "음성으로 작업 지시"
+                  "icon": "text",
+                  "label": "원하는 그림 설명"
                 },
                 {
-                  "icon": "screen",
-                  "label": "실시간 화면 확인"
+                  "icon": "agent",
+                  "label": "AI가 픽셀 아트 제작"
                 },
                 {
-                  "icon": "model",
-                  "label": "모델별 판단·계획"
+                  "icon": "gear",
+                  "label": "조명과 날씨 설정"
                 },
                 {
-                  "icon": "click",
-                  "label": "컴퓨터 조작"
+                  "icon": "image",
+                  "label": "빛에 반응하는 장면"
                 }
               ]
             },
             "by": "gpt-6.3-astra"
           },
           {
-            "id": "wrong-nebula/sculta",
-            "name": "wrong-nebula/sculta",
-            "url": "https://github.com/wrong-nebula/sculta",
-            "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
-            "stars": 42445,
-            "language": "Rust",
+            "id": "context-dot-dev/blood-browser",
+            "name": "context-dot-dev/blood-browser",
+            "url": "https://github.com/context-dot-dev/blood-browser",
+            "description": "A headless browser written from scratch in Blood: HTML, Markdown, screenshots, Playwright, Puppeteer, Selenium and MCP in one file",
+            "stars": 5867,
+            "language": "JavaScript",
             "topics": [
-              "3d",
-              "3mf",
-              "ai-agents",
-              "cad",
-              "gltf",
+              "automation",
+              "blood",
+              "browser",
+              "cdp",
+              "headless-browser",
               "mcp",
-              "rust",
-              "step"
+              "playwright",
+              "puppeteer",
+              "selenium",
+              "web-scraping"
             ],
-            "createdAt": "2026-12-02T18:09:07Z",
-            "ageDays": 28,
-            "starsPerDay": 1510,
-            "summaryKo": "AI 에이전트가 짧은 명령문으로 3D 부품을 만들 수 있도록 돕는 모델링 도구입니다. 모델의 틈이나 끊어진 모서리를 검사하고 미리보기 이미지와 CAD(컴퓨터 지원 설계) 파일을 생성하며, Blender나 그래픽 처리 장치 없이도 실행됩니다.",
-            "useKo": "AI가 작성한 명령문으로 3D 부품을 만들고 설계 오류를 확인하는 과정을 실습하려는 사람에게 유용합니다.",
-            "tag": "개발 도구",
+            "createdAt": "2026-12-25T22:36:33Z",
+            "ageDays": 6,
+            "starsPerDay": 990,
+            "summaryKo": "웹페이지를 화면에 띄우지 않고 처리하는 헤드리스 브라우저입니다. 웹페이지의 내용을 HTML이나 마크다운(간단한 문서 작성 형식)으로 가져오거나 화면을 캡처할 수 있으며, MCP(AI와 외부 도구를 연결하는 표준)도 지원합니다.",
+            "useKo": "AI 에이전트에 웹페이지 내용을 읽거나 화면을 캡처하는 도구를 연결해 보고 싶은 개발자가 활용할 만합니다.",
+            "tag": "MCP",
             "picture": {
               "type": "flow",
               "steps": [
                 {
-                  "icon": "code",
-                  "label": "부품 설계 명령 입력"
+                  "icon": "link",
+                  "label": "웹페이지 주소 입력"
                 },
                 {
-                  "icon": "cube",
-                  "label": "3D 모델 생성"
+                  "icon": "globe",
+                  "label": "브라우저가 페이지 실행"
                 },
                 {
-                  "icon": "search",
-                  "label": "틈·모서리 오류 검사"
-                },
-                {
-                  "icon": "download",
-                  "label": "미리보기·설계 파일"
+                  "icon": "text",
+                  "label": "문서나 화면 캡처 출력"
                 }
               ]
             },
@@ -415,7 +418,7 @@
             "name": "andrew-babo/gflow4ai",
             "url": "https://github.com/andrew-babo/gflow4ai",
             "description": "GFlow for AI Agents — a free, open-source Windows studio that lets Claude, ChatGPT, Cursor or any MCP/REST agent create images and videos with your own Google Flow accounts.",
-            "stars": 2121,
+            "stars": 2157,
             "language": "TypeScript",
             "topics": [
               "ai-agents",
@@ -435,29 +438,29 @@
               "windows"
             ],
             "createdAt": "2026-12-29T09:47:29Z",
-            "ageDays": 1,
-            "starsPerDay": 1450,
-            "summaryKo": "Claude, ChatGPT, Cursor 등이 사용자의 Google Flow 계정으로 이미지와 영상을 생성할 수 있게 연결하는 윈도우 앱입니다. 생성 요청을 대기열에 저장하고 완성된 결과물을 컴퓨터의 보관함에 내려받습니다.",
-            "useKo": "Google Flow 계정으로 AI 에이전트의 이미지·영상 생성 작업을 관리하려는 사람이 써 볼 만하지만, 구글 공식 앱이 아니며 자동화로 계정 이용이 제한될 수 있습니다.",
+            "ageDays": 2,
+            "starsPerDay": 876,
+            "summaryKo": "Claude나 ChatGPT 같은 AI 에이전트가 사용자의 Google Flow 계정으로 이미지와 영상을 만들 수 있게 하는 윈도우 앱입니다. 생성 요청을 대기열에 저장하고 완성된 결과물을 컴퓨터에 내려받습니다.",
+            "useKo": "Google Flow 계정이 있고 AI 에이전트로 여러 이미지와 영상의 생성 요청과 결과물을 관리하고 싶은 사람에게 적합합니다.",
             "tag": "앱",
             "picture": {
               "type": "flow",
               "steps": [
                 {
-                  "icon": "text",
-                  "label": "장면 설명 입력"
+                  "icon": "chat",
+                  "label": "원하는 장면 설명"
                 },
                 {
                   "icon": "list",
-                  "label": "생성 요청 대기열 저장"
+                  "label": "생성 요청 대기열 등록"
                 },
                 {
-                  "icon": "cloud",
-                  "label": "구글 플로에서 생성"
+                  "icon": "spark",
+                  "label": "구글 플로우에서 생성"
                 },
                 {
-                  "icon": "folder",
-                  "label": "이미지·영상 저장"
+                  "icon": "download",
+                  "label": "이미지와 영상 저장"
                 }
               ]
             },
@@ -466,50 +469,30 @@
         ]
       }
     ],
-    "lineupStars": {
-      "n8n-io/n8n": 216070,
-      "tensorflow/tensorflow": 200454,
-      "ollama/ollama": 191957,
-      "huggingface/transformers": 170527,
-      "AUTOMATIC1111/stable-diffusion-webui": 165537,
-      "langchain-ai/langchain": 151370,
-      "openai/whisper": 117015,
-      "pytorch/pytorch": 106584,
-      "opencv/opencv": 92341,
-      "scikit-learn/scikit-learn": 68829,
-      "anthropics/skills": 213751,
-      "langgenius/dify": 163995,
-      "open-webui/open-webui": 162532,
-      "anthropics/claude-code": 161003,
-      "ggml-org/llama.cpp": 141330,
-      "openai/codex": 140731,
-      "browser-use/browser-use": 124714,
-      "google-gemini/gemini-cli": 110447,
-      "modelcontextprotocol/servers": 93316,
-      "upstash/context7": 67178
-    }
+    "weeks": [
+      "2027-01-01"
+    ]
   },
   "concept": {
-    "date": "2026-12-31",
-    "term": "다음 토큰 예측(Next Token Prediction)",
-    "oneLine": "앞에 나온 글의 맥락을 바탕으로 다음에 어떤 글 조각이 올지 확률로 예측하는 방식입니다.",
+    "date": "2027-01-01",
+    "term": "AI 워터마크(AI Watermark)",
+    "oneLine": "AI가 만든 콘텐츠임을 나중에 확인할 수 있도록 결과물에 심어 두는 식별 표시입니다.",
     "body": [
-      "대규모 언어 모델(LLM)이 글을 생성하는 기본 원리입니다. 여기서 토큰(Token)은 AI가 글을 처리하는 기본 단위로, 단어 하나일 수도 있고 단어의 일부나 문장부호일 수도 있습니다.",
-      "예를 들어 ‘오늘 아침에 커피를’이라는 글이 주어지면 AI는 학습한 언어 패턴을 바탕으로 다음에 올 수 있는 토큰들의 확률을 계산합니다. 이 확률을 바탕으로 토큰 하나를 선택하고, 선택한 토큰을 앞의 글에 붙여 다시 다음 토큰을 예측합니다. 이 과정을 반복하면서 긴 문장과 문단이 만들어집니다.",
-      "오늘 소식 중 ‘그림으로 따라가는 LLM의 다음 토큰 예측 과정’이 바로 이 원리를 다룹니다. AI가 긴 답변을 어떻게 만들어 내는지 이해하려면, 먼저 다음 토큰 하나를 예측하는 과정부터 살펴보면 됩니다."
+      "AI 워터마크는 AI가 생성한 글, 이미지, 음성 등에 남기는 일종의 표식입니다. 눈에 보이는 표시도 있지만, 사람이 보고 들을 때는 알아차리기 어려운 숨은 워터마크도 있습니다.",
+      "숨은 워터마크는 콘텐츠에 특정한 규칙을 담는 방식으로 작동합니다. 예를 들어 이미지에서는 색상 값을 미세하게 조정하고, 글에서는 특정 단어가 선택될 확률을 조절할 수 있습니다. 이후 전용 검사 도구로 그 규칙이 나타나는지 확인합니다.",
+      "오늘 소식에는 캘리포니아가 숨은 워터마크를 넣지 않는 무료 AI 도구의 배포도 금지한다는 내용이 있습니다. 이 소식을 이해하는 핵심은 AI가 콘텐츠를 만들 때부터 그 출처를 확인할 수 있는 표시를 남긴다는 점입니다."
     ],
-    "analogy": "스마트폰 키보드의 자동 완성 기능과 비슷합니다. 추천된 표현 하나를 선택할 때마다 그 뒤에 이어질 새로운 후보가 나타나는 모습을 떠올려 보세요.",
-    "chapter": "ch6",
+    "analogy": "지폐를 빛에 비추면 평소에는 잘 보이지 않던 무늬가 나타나는 것과 비슷합니다. 숨은 AI 워터마크도 평소에는 눈에 띄지 않지만 별도의 검사로 확인할 수 있습니다.",
     "quiz": {
-      "q": "대규모 언어 모델이 다음 토큰 예측 방식으로 긴 글을 생성하는 과정은 무엇인가요?",
+      "q": "숨은 AI 워터마크의 주된 목적은 무엇일까요?",
       "choices": [
-        "완성된 글을 저장해 두었다가 그대로 꺼낸다.",
-        "문장 전체를 한 번에 확정한 뒤 토큰으로 나눈다.",
-        "앞의 글을 바탕으로 다음 토큰을 예측하고 선택하는 과정을 반복한다.",
-        "모든 토큰을 같은 확률로 무작위 선택한다."
+        "AI가 콘텐츠를 생성하는 속도를 높이는 것",
+        "AI가 만든 콘텐츠인지 확인할 수 있는 표식을 남기는 것",
+        "AI가 생성한 정보의 정확성을 보장하는 것",
+        "AI가 만든 콘텐츠의 복사를 원천적으로 차단하는 것"
       ],
-      "answer": 2,
-      "why": "언어 모델은 앞에 나온 글을 바탕으로 다음 토큰의 확률을 계산합니다. 선택한 토큰을 기존 글에 추가하고 다시 예측하는 과정을 반복해 긴 글을 생성합니다."
+      "answer": 1,
+      "why": "숨은 AI 워터마크는 콘텐츠에 식별 가능한 규칙을 심어 AI가 생성한 결과물인지 확인하는 데 도움을 줍니다. 정보의 정확성을 보장하거나 복사를 차단하는 기술은 아닙니다."
     },
     "by": "gpt-6.3-astra"
   },
@@ -550,8 +533,7 @@
         "플래텀",
         "데일리시큐",
         "GitHub 검색(general)",
-        "GitHub 검색(tools)",
-        "GitHub 라인업 별 수"
+        "GitHub 검색(tools)"
       ],
       "failed": [
         {
@@ -565,6 +547,35 @@
     ]
   },
   "shown": [
+    {
+      "date": "2026-12-31",
+      "urls": [
+        "https://www.venturesquare.net/1141189/",
+        "https://www.dailysecu.com/news/articleView.html?idxno=210617",
+        "https://zdnet.co.kr/view/?no=20261230165814",
+        "https://zdnet.co.kr/view/?no=20261230173005",
+        "https://byline.network/2026/12/30-665/",
+        "https://the-decoder.com/bytedance-launches-seedworld-a-programmable-world-model-for-creating-interactive-4d-worlds/",
+        "https://the-decoder.com/elon-musks-spacexsi-reportedly-trained-grok-on-claudes-answers/",
+        "https://the-decoder.com/anthropic-limits-zero-data-retention-for-businesses-using-claude-opus-5-6/",
+        "https://the-decoder.com/alibaba-says-qwen-image-3-5-can-preserve-image-details-through-hundreds-of-edits/",
+        "https://news.hada.io/topic?id=40020",
+        "https://www.aitimes.com/news/articleView.html?idxno=219007"
+      ],
+      "titles": [
+        "채널코퍼레이션, 기업용 AI로 월 130만 건 상담 해결…개인용 AI와 연계 추진",
+        "개인정보위, 공공기관 AI 전화상담 긴급 가이드라인 마련",
+        "법제처, AI 법률 검색 오류 줄이려 판례·법조문 연계 데이터 77만 건 공개",
+        "행안부, 2030년까지 AI 민원 서비스 1500종 연계…복지 혜택 자동 신청 추진",
+        "정부, 내년 AI 연산용 GPU 3만3000장 규모 공급…올해보다 2만4000장 늘려",
+        "바이트댄스, 직접 조작할 수 있는 가상 세계 생성 모델 ‘시드월드’ 공개",
+        "스페이스X, 클로드 답변으로 그록 학습했다는 보도 나와",
+        "앤트로픽, 클로드 오퍼스 5.6 기업 고객의 데이터 미보관 정책 제한",
+        "알리바바, 수백 차례 편집에도 세부 특징 유지하는 ‘큐웬 이미지 3.5’ 공개",
+        "캘리포니아주, 챗봇 대신 사람과 상담할 권리 보장…내년 1월 1일 시행",
+        "오픈라우터, AI 에이전트의 토큰 사용 비중 1년 새 19%에서 79%로"
+      ]
+    },
     {
       "date": "2026-12-30",
       "urls": [
@@ -609,19 +620,7 @@
         "https://the-decoder.com/anthropic-faces-criticism-over-hidden-data-collection-in-claude-apps/",
         "https://the-decoder.com/ai-agents-and-ai-assisted-peer-reviews-are-standardizing-statistical-methods-across-science/"
       ],
-      "titles": [
-        "AI 비서 앱 ‘피클’ 주간 사용자 314만 명…네이버 ‘버드’는 한 주 새 2.6배로",
-        "개인정보위, AI 에이전트가 자율적으로 처리한 개인정보도 사업자 책임",
-        "에스엘즈, AI로 노후 산업시설 도면 복원…실증에서 작업시간 92% 단축",
-        "수억원 지원에도 참여기업 찾기 어려워…지역 중소 제조기업의 AI 도입 장벽",
-        "변호사 없이 AI 도움받아 대형 보험사 상대 소송서 승소 확정",
-        "트럼프, 대중 AI 반도체 수출 규제 강화 법안에 서명 없이 법률 제정 허용",
-        "AI 코딩 모델 18종 평가…구체적으로 지시하자 정답률 평균 24.6%포인트 상승",
-        "카네기멜런대, 공개 AI 모델로 0.1초 만에 PC 조작하는 ‘플래시CUA’ 공개",
-        "AI 에이전트의 행동은 개발사가 통제하고 책임은 사용자가 질 수도",
-        "앤트로픽, 클로드 데스크톱의 기기 정보 수집 논란에 인증 시험 중단",
-        "논문 140만 편 분석…AI 활용 연구에서 특정 통계 기법 사용 급증"
-      ]
+      "titles": []
     },
     {
       "date": "2026-12-28",

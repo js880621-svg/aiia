@@ -1,0 +1,306 @@
+{
+  "week": "2027-01-01",
+  "date": "2027-01-01",
+  "sections": [
+    {
+      "id": "new",
+      "label": "새로 뜨는 AI 프로젝트",
+      "items": [
+        {
+          "id": "colombo-77/Trapman",
+          "name": "colombo-77/Trapman",
+          "url": "https://github.com/colombo-77/Trapman",
+          "description": "Endless honeypot maze for AI attack agents",
+          "stars": 1250,
+          "language": "JavaScript",
+          "topics": [
+            "ai-agents",
+            "ai-security",
+            "cyber-deception",
+            "cybersecurity",
+            "deception",
+            "honeynet",
+            "honeypot",
+            "nodejs",
+            "tarpit",
+            "threat-intelligence"
+          ],
+          "createdAt": "2026-12-28T20:59:58Z",
+          "ageDays": 3,
+          "starsPerDay": 417,
+          "summaryKo": "공격형 AI 에이전트(스스로 작업을 수행하는 AI)를 가상의 물류 회사 네트워크로 유인하는 허니팟(공격자를 유인하는 가짜 시스템)입니다. 단서를 따라가면 새로운 가짜 서비스가 계속 나타나 에이전트의 시간과 토큰(AI가 처리하는 텍스트 단위)을 소모하게 합니다.",
+          "useKo": "AI 보안에 관심 있는 학습자가 공격형 에이전트가 단서를 따라 움직이는 방식과 이를 이용한 방어 원리를 살펴볼 때 써 볼 만합니다.",
+          "tag": "개발 도구",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "agent",
+                "label": "공격형 AI 접근"
+              },
+              {
+                "icon": "network",
+                "label": "가짜 네트워크 진입"
+              },
+              {
+                "icon": "search",
+                "label": "새로운 단서 발견"
+              },
+              {
+                "icon": "repeat",
+                "label": "끝없는 탐색 반복"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        },
+        {
+          "id": "toyxyz/Anime-Character-AI-Guide",
+          "name": "toyxyz/Anime-Character-AI-Guide",
+          "url": "https://github.com/toyxyz/Anime-Character-AI-Guide",
+          "description": "A 3D anime character modelling guide and Face Lab fitting toolkit for AI agents.",
+          "stars": 551,
+          "language": "HTML",
+          "topics": [],
+          "createdAt": "2026-12-30T08:02:13Z",
+          "ageDays": 2,
+          "starsPerDay": 359,
+          "summaryKo": "AI 에이전트가 참고 이미지를 바탕으로 3D 애니메이션 캐릭터를 만들도록 안내하는 가이드와 얼굴 형태 조정 도구인 Face Lab을 제공합니다. 얼굴과 몸의 형태를 맞추고 의상과 머리카락 등을 추가하는 작업 과정을 다룹니다.",
+          "useKo": "AI 에이전트를 활용해 캐릭터 그림을 3D 모델로 만드는 과정을 학습하고 싶은 사람에게 적합합니다.",
+          "tag": "학습 자료",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "image",
+                "label": "캐릭터 참고 그림"
+              },
+              {
+                "icon": "agent",
+                "label": "AI가 가이드 적용"
+              },
+              {
+                "icon": "cube",
+                "label": "얼굴과 몸 형태 조정"
+              },
+              {
+                "icon": "eye",
+                "label": "완성 모델 각도별 확인"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        },
+        {
+          "id": "AliSharjeell/BUADive",
+          "name": "AliSharjeell/BUADive",
+          "url": "https://github.com/AliSharjeell/BUADive",
+          "description": "Ultra Fast Computer Use Agent Built in Rust. Speak while it works. Change your mind mid task",
+          "stars": 1434,
+          "language": "Rust",
+          "topics": [
+            "ai-agent",
+            "computer-use",
+            "computer-vision",
+            "desktop-automation",
+            "local-first",
+            "rust",
+            "speech-recognition",
+            "ui-automation",
+            "voice-control",
+            "windows"
+          ],
+          "createdAt": "2026-12-25T15:26:17Z",
+          "ageDays": 6,
+          "starsPerDay": 230,
+          "summaryKo": "음성이나 텍스트로 지시하면 컴퓨터를 직접 조작하는 AI 에이전트입니다. 작업이 진행되는 동안에도 말로 지시를 바꿀 수 있으며, 기존에 사용하던 지원 대상 AI 서비스와 연결할 수 있습니다.",
+          "useKo": "음성으로 컴퓨터 작업을 맡기고 실행 도중 지시를 수정하면서 AI 에이전트의 작동 방식을 경험하고 싶은 사람에게 적합합니다.",
+          "tag": "에이전트",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "mic",
+                "label": "음성이나 글로 지시"
+              },
+              {
+                "icon": "agent",
+                "label": "AI가 컴퓨터 조작"
+              },
+              {
+                "icon": "chat",
+                "label": "작업 중 지시 변경"
+              },
+              {
+                "icon": "screen",
+                "label": "변경된 작업 실행"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "플러그인 · MCP · 에이전트 도구",
+      "items": [
+        {
+          "id": "DeadInternetStudios/wet-pixels",
+          "name": "DeadInternetStudios/wet-pixels",
+          "url": "https://github.com/DeadInternetStudios/wet-pixels",
+          "description": "Pixel art, solved. With dynamic lighting. An AI agent skill and Python toolkit for any game engine, with real-time 3D lighting and weather in Godot.",
+          "stars": 3705,
+          "language": "Python",
+          "topics": [
+            "2d-graphics",
+            "agent-skills",
+            "ai-agents",
+            "aseprite",
+            "claude-code",
+            "codex",
+            "dynamic-lighting",
+            "game-art",
+            "game-development",
+            "gamedev",
+            "godot",
+            "godot4",
+            "normal-mapping",
+            "pillow",
+            "pixel-art",
+            "python",
+            "sprite-animation",
+            "sprite-sheet",
+            "sprites",
+            "weather-effects"
+          ],
+          "createdAt": "2026-12-30T17:21:59Z",
+          "ageDays": 1,
+          "starsPerDay": 3234,
+          "summaryKo": "AI 에이전트로 게임용 픽셀 아트(작은 점을 조합해 그리는 그림)를 제작하는 기능과 파이썬 도구 모음입니다. 게임 엔진 Godot에서는 2D 그림에 실시간 3D 조명과 날씨, 시간대 변화를 적용할 수 있습니다.",
+          "useKo": "AI로 게임 그래픽을 만들고 조명이나 날씨에 따라 그림이 어떻게 달라지는지 실험하고 싶은 사람에게 적합합니다.",
+          "tag": "플러그인",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "text",
+                "label": "원하는 그림 설명"
+              },
+              {
+                "icon": "agent",
+                "label": "AI가 픽셀 아트 제작"
+              },
+              {
+                "icon": "gear",
+                "label": "조명과 날씨 설정"
+              },
+              {
+                "icon": "image",
+                "label": "빛에 반응하는 장면"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        },
+        {
+          "id": "context-dot-dev/blood-browser",
+          "name": "context-dot-dev/blood-browser",
+          "url": "https://github.com/context-dot-dev/blood-browser",
+          "description": "A headless browser written from scratch in Blood: HTML, Markdown, screenshots, Playwright, Puppeteer, Selenium and MCP in one file",
+          "stars": 5867,
+          "language": "JavaScript",
+          "topics": [
+            "automation",
+            "blood",
+            "browser",
+            "cdp",
+            "headless-browser",
+            "mcp",
+            "playwright",
+            "puppeteer",
+            "selenium",
+            "web-scraping"
+          ],
+          "createdAt": "2026-12-25T22:36:33Z",
+          "ageDays": 6,
+          "starsPerDay": 990,
+          "summaryKo": "웹페이지를 화면에 띄우지 않고 처리하는 헤드리스 브라우저입니다. 웹페이지의 내용을 HTML이나 마크다운(간단한 문서 작성 형식)으로 가져오거나 화면을 캡처할 수 있으며, MCP(AI와 외부 도구를 연결하는 표준)도 지원합니다.",
+          "useKo": "AI 에이전트에 웹페이지 내용을 읽거나 화면을 캡처하는 도구를 연결해 보고 싶은 개발자가 활용할 만합니다.",
+          "tag": "MCP",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "link",
+                "label": "웹페이지 주소 입력"
+              },
+              {
+                "icon": "globe",
+                "label": "브라우저가 페이지 실행"
+              },
+              {
+                "icon": "text",
+                "label": "문서나 화면 캡처 출력"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        },
+        {
+          "id": "andrew-babo/gflow4ai",
+          "name": "andrew-babo/gflow4ai",
+          "url": "https://github.com/andrew-babo/gflow4ai",
+          "description": "GFlow for AI Agents — a free, open-source Windows studio that lets Claude, ChatGPT, Cursor or any MCP/REST agent create images and videos with your own Google Flow accounts.",
+          "stars": 2157,
+          "language": "TypeScript",
+          "topics": [
+            "ai-agents",
+            "chatgpt",
+            "claude",
+            "cursor",
+            "desktop-app",
+            "electron",
+            "google-flow",
+            "image-generation",
+            "mcp",
+            "mcp-server",
+            "open-source",
+            "rest-api",
+            "veo",
+            "video-generation",
+            "windows"
+          ],
+          "createdAt": "2026-12-29T09:47:29Z",
+          "ageDays": 2,
+          "starsPerDay": 876,
+          "summaryKo": "Claude나 ChatGPT 같은 AI 에이전트가 사용자의 Google Flow 계정으로 이미지와 영상을 만들 수 있게 하는 윈도우 앱입니다. 생성 요청을 대기열에 저장하고 완성된 결과물을 컴퓨터에 내려받습니다.",
+          "useKo": "Google Flow 계정이 있고 AI 에이전트로 여러 이미지와 영상의 생성 요청과 결과물을 관리하고 싶은 사람에게 적합합니다.",
+          "tag": "앱",
+          "picture": {
+            "type": "flow",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "원하는 장면 설명"
+              },
+              {
+                "icon": "list",
+                "label": "생성 요청 대기열 등록"
+              },
+              {
+                "icon": "spark",
+                "label": "구글 플로우에서 생성"
+              },
+              {
+                "icon": "download",
+                "label": "이미지와 영상 저장"
+              }
+            ]
+          },
+          "by": "gpt-6.3-astra"
+        }
+      ]
+    }
+  ]
+}
